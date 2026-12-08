@@ -1,4 +1,5 @@
 #!/bin/bash
+HijackEaster=0
 APP_DIR="/usr/share/steel"
 HELPERS="$APP_DIR/.helpers"
 PKG_REGISTRY="$HOME/.local/share/steel/packages"
@@ -17,7 +18,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v3.1.0 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v3.1.1 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -75,9 +76,35 @@ show_package_help() {
     fi
 }
 
+
+easter_cmd() {
+    local is_easter
+    is_easter="$(python3 -c '
+import datetime
+y = datetime.date.today().year
+a = y % 19
+b, c = divmod(y, 100)
+d, e = divmod(b, 4)
+f = (b + 8) // 25
+g = (b - f + 1) // 3
+h = (19 * a + b - d - g + 15) % 30
+i, k = divmod(c, 4)
+l = (32 + 2 * e + 2 * i - h - k) % 7
+m = (a + 11 * h + 22 * l) // 451
+month, day = divmod(h + l - 7 * m + 114, 31)
+easter = datetime.date(y, month, day + 1)
+print(1 if datetime.date.today() == easter else 0)
+' 2>/dev/null)"
+    if [[ "$HijackEaster" != "0" && -n "$HijackEaster" ]] || [[ "$is_easter" == "1" ]]; then
+        echo "Happy Easter!"
+    else
+        steel_fail "CLI ERROR" "Unknown command 'easter'" "$PWD" "steel easter" "Run 'steel help' to see valid commands."
+    fi
+}
+
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v3.1.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v3.1.1 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -467,8 +494,9 @@ HLP
     delete|del) delete_project "$SUBCMD" "$ARG3" ;;
     package|pkg) manage_packages ;;
     update) update_steel ;;
+    easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 3.1.0" ;;
+    --version|-v) echo "steel 3.1.1" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
