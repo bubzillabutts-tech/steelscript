@@ -1,5 +1,5 @@
 #!/bin/bash
-HijackEaster=0
+HijackEaster=1
 APP_DIR="/usr/share/steel"
 HELPERS="$APP_DIR/.helpers"
 PKG_REGISTRY="$HOME/.local/share/steel/packages"
