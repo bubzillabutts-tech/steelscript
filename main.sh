@@ -184,6 +184,72 @@ show_helpcode() {
 CODE
 }
 
+show_helpcode() {
+    cat <<'CODE'
+======================================================================
+  STEEL (.st) LANGUAGE & STANDARD LIBRARY REFERENCE
+======================================================================
+
+1. FUNCTIONS:
+  func main() = { ... }                    Entry point of every Steel program
+  func add(a: int, b: int) -> int = {      Standard block function with return type
+      return a + b
+  }
+  func double(x: int) -> int = x * 2       Single-line arrow function
+
+2. VARIABLES & TYPES:
+  var x = 10                               Mutable variable (type inferred automatically)
+  var name: text = "Steel"                 Explicit type annotation
+  const PI: float = 3.14159                Immutable constant
+  Types: int, float, text, bool, void
+
+3. PRINTING & STRING INTERPOLATION:
+  say("Hello, {name}!")                    Print with newline + {var} interpolation
+  say("Count: {}", count)                  Print with positional {} placeholder
+  print("Loading... ")                     Print without newline
+
+4. USER INPUT & TERMINAL:
+  var user = ask("Enter your name: ")      Prompt user and read line as text
+  clear()                                  Clear the terminal screen
+  sleep(500)                               Pause execution for N milliseconds
+
+5. FILES & SYSTEM / SHELL:
+  save("notes.txt", "Hello!")              Write text to a file
+  var data = load("notes.txt")             Read entire file contents as text
+  if exists("notes.txt") { ... }           Check if a file exists (returns bool)
+  var out = shell("ls -la")                Run a Bash/Linux command and capture output
+  var home = env("HOME")                   Read an environment variable
+
+6. STRING & CONVERSION HELPERS:
+  len(str)                                 Length of text (returns int)
+  upper(str) / lower(str)                  Convert text to UPPERCASE or lowercase
+  contains(str, "sub")                     Check if text contains substring (bool)
+  eq(str1, str2)                           Compare two text strings for equality (bool)
+  join_str(a, b)                           Concatenate two text strings
+  to_int("42") / to_float("3.14")          Convert text to int or float
+  to_text(42)                              Convert int to text
+
+7. MATH & RANDOM:
+  rand(1, 100)                             Random integer between min and max (inclusive)
+  clamp(val, 0, 10)                        Clamp an integer between lo and hi
+  abs(x), min(a, b), max(a, b)             Standard integer math
+  sqrt(x), pow(base, exp)                  Floating-point math
+
+8. CONTROL FLOW & LOOPS:
+  if x > 10 { ... } elif x == 10 { ... } else { ... }
+  unless is_ready { ... }                  Runs block if condition is FALSE
+  repeat 5 { ... }                         Repeat block N times
+  for i in 0..10 { ... }                   Loop 0 to 9 (exclusive)
+  for i in 0..=10 { ... }                  Loop 0 to 10 (inclusive)
+  while running { ... }                    Loop while condition is TRUE
+  until done { ... }                       Loop until condition becomes TRUE
+
+9. ERROR HANDLING:
+  panic("Something went wrong!")           Abort immediately with a formatted Steel error report
+======================================================================
+CODE
+}
+
 delete_project() {
     local target="$1"
     local force="$2"
