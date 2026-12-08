@@ -17,7 +17,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v2.5.1 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v2.5.2 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -45,7 +45,7 @@ show_help() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v2.5.1 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v2.5.2 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -177,7 +177,8 @@ publish_target() {
     echo "Direct URL : $share_url"
     [[ -n "$del_code" ]] && echo "Delete Code: $del_code (save this to delete later)"
     if [[ $is_pack -eq 1 ]]; then
-        echo "Install cmd: steel package get $share_url $pub_name"
+        echo "Install cmd: steel package get $pub_name"
+        echo "Direct get : steel package get $share_url $pub_name"
     else
         echo "Fetch cmd  : curl -fsSL $share_url -o main.st"
     fi
@@ -395,6 +396,6 @@ case "$CMD" in
     update) update_steel ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") show_help ;;
-    --version|-v) echo "steel 2.5.1" ;;
+    --version|-v) echo "steel 2.5.2" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
