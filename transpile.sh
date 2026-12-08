@@ -208,7 +208,7 @@ for line_num, raw in enumerate(lines, 1):
         continue
 
     if line.startswith("func "):
-        m_arrow = re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=\s*([^{].+)$', line)
+        m_arrow = re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=\s*([^{].*[^}])$', line)
         m_fn = re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=?\s*\{$', line)
         if not m_arrow and not m_fn:
             report_error("Invalid function declaration", line_num, line, "Use: func name(arg: type) -> type = { ... }")
