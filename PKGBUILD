@@ -1,6 +1,6 @@
 # Maintainer: kendomayun <your.email@example.com>
 pkgname=steelscript
-pkgver=2.6.2
+pkgver=2.6.3
 pkgrel=1
 pkgdesc="A simpler, Rust-inspired compiled programming language (.st) with 2D/3D graphics and physics"
 arch=('x86_64')
@@ -39,6 +39,7 @@ build() {
 }
 
 package() {
+    install -Dm755 "$startdir/rentry_reg.py" "$pkgdir/usr/share/steel/rentry_reg.py"
     cd "$srcdir"
     install -Dm755 "steel" "$pkgdir/usr/share/steel/steel"
     install -Dm644 ".conf" "$pkgdir/usr/share/steel/.conf"

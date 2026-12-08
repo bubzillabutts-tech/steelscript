@@ -1,23 +1,34 @@
 #!/usr/bin/env python3
-import sys, os, json, tempfile, subprocess
+import sys, os, re, html, json, tempfile, subprocess
 
 BASE = "https://" + "rentry.co"
 PREFIX = "steelpkg-"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-def fetch_raw(slug):
-    url = f"{BASE}/{PREFIX}{slug}/raw"
+def fetch_page(slug):
+    url = f"{BASE}/{PREFIX}{slug}"
     res = subprocess.run(
-        ["curl", "-sS", "-L", "-w", "\n%{http_code}", "-A", UA, "-H", "rentry-auth: steelscript", url],
+        ["curl", "-sS", "-L", "-w", "\n%{http_code}", "-A", UA, url],
         capture_output=True, text=True, timeout=12
     )
     if res.returncode != 0 or "\n" not in res.stdout:
         return 0, ""
     body, code = res.stdout.rsplit("\n", 1)
-    return int(code.strip() or 0), body
+    st = int(code.strip() or 0)
+    if st != 200:
+        return st, ""
+    # Extract raw text from rentry's entry-text pre/code or meta/content container
+    m = re.search(r'<div[^>]*class="[^"]*entry-text[^"]*"[^>]*>(.*?)</div>\s*</article>', body, re.DOTALL)
+    if not m:
+        m = re.search(r'<article[^>]*>(.*?)</article>', body, re.DOTALL)
+    if not m:
+        return 404, ""
+    txt = re.sub(r'<[^>]+>', '', m.group(1))
+    txt = html.unescape(txt).strip() + "\n"
+    return 200, txt
 
 def publish_pkg(name, code_path):
-    st, _ = fetch_raw(name)
+    st, _ = fetch_page(name)
     if st == 200:
         sys.stderr.write(f"Package '{name}' already exists at {BASE}/{PREFIX}{name}!\n")
         sys.exit(4)
@@ -40,7 +51,6 @@ def publish_pkg(name, code_path):
                 "--data-urlencode", f"csrfmiddlewaretoken={csrf}",
                 "--data-urlencode", f"url={PREFIX}{name}",
                 "--data-urlencode", f"text={code}",
-                "--data-urlencode", "metadata=SECRET_RAW_ACCESS_CODE = steelscript",
                 BASE + "/api/new"
             ],
             capture_output=True, text=True, timeout=12, check=True
@@ -49,15 +59,16 @@ def publish_pkg(name, code_path):
         if str(data.get("status")) != "200":
             sys.stderr.write(str(data) + "\n")
             sys.exit(3)
-        print(f"{PREFIX}{name}", data.get("edit_code", ""), f"{BASE}/{PREFIX}{name}/raw")
+        print(f"{PREFIX}{name}", data.get("edit_code", ""), f"{BASE}/{PREFIX}{name}")
     finally:
         if os.path.exists(cj.name):
             os.unlink(cj.name)
 
 def get_pkg(name):
-    st, body = fetch_raw(name)
-    if st == 200 and body.startswith(f"// STEEL_PKG: {name}"):
-        print(body, end="")
+    st, body = fetch_page(name)
+    if st == 200 and f"// STEEL_PKG: {name}" in body:
+        idx = body.index(f"// STEEL_PKG: {name}")
+        print(body[idx:], end="")
         sys.exit(0)
     sys.exit(1)
 
