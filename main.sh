@@ -20,7 +20,8 @@ show_help() {
     printf '  STEEL TOOLCHAIN v%s — A simpler, Rust-inspired language (.st)\n' "$("$HELPERS/version")"
     printf '======================================================================\n\n'
     printf 'PROJECT COMMANDS:\n'
-    printf '  steel new <name>                       Create a new Steel project (.conf, .footprint, files/)\n'
+    printf '  steel new <name>                       Create a new Steel project (.conf, .footprint, files/)
+  steel newpackage <name>                Create a new Steel package project (1.0.0pack) ready for steel publish\n'
     printf '  steel build [dir]                      Compile files/main.st + [PACKAGES] into a native binary\n'
     printf '  steel run [dir]                        Build and immediately execute the compiled project binary\n'
     printf '  steel delete <name> [--yes]            Safely delete a Steel project (verifies .footprint first)
@@ -253,6 +254,16 @@ case "$CMD" in
         printf '#!/bin/bash\nSCRIPT_PATH="$(realpath "${BASH_SOURCE[0]}")"\nDIR="$(dirname "$SCRIPT_PATH")"\nPDIR="$(dirname "$DIR")"\nsteel build "$PDIR"\n' > "$SUBCMD/files/build.sh"
         chmod +x "$SUBCMD/files/build.sh"
         echo "Created Steel project '$SUBCMD'!"
+        ;;
+    newpackage|newpkg)
+        [[ -z "$SUBCMD" ]] && steel_fail "CLI ERROR" "Missing package name" "$PWD" "steel newpackage" "Usage: steel newpackage <package_name>"
+        [[ ! "$SUBCMD" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name" "$PWD" "$SUBCMD" "Use only letters, numbers, '-' or '_'."
+        mkdir -p "$SUBCMD/files"
+        printf '[PACKAGES]\n\n[END]\n[NAME]\n"%s"\n[END]\n[VERSION]\n1.0.0pack\n[END]\n' "$SUBCMD" > "$SUBCMD/.conf"
+        printf '[TYPE]\ntype=Steel\n[END]\n' > "$SUBCMD/.footprint"
+        printf '// Steel Package: %s\n// Publish online anytime with: steel publish %s\n\nfunc %s_hello() = {\n    say("Hello from package %s!")\n}\n' "$SUBCMD" "$SUBCMD" "$SUBCMD" "$SUBCMD" > "$SUBCMD/files/main.st"
+        echo "Created Steel package '$SUBCMD' (1.0.0pack)!"
+        echo "Edit $SUBCMD/files/main.st and run: steel publish $SUBCMD"
         ;;
     build) build_project "$SUBCMD" ;;
     run)
