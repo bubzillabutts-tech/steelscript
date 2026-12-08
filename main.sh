@@ -212,7 +212,7 @@ update_steel() {
     local tmp_dir
     tmp_dir="$(mktemp -d /tmp/steel_update_XXXXXX)"
     echo "Checking for SteelScript updates..."
-    if ! git clone --depth 1 "https://github.com" "$tmp_dir"; then
+    if ! git clone --depth 1 "https://github.com/bubzillabutts-tech/steelscript" "$tmp_dir"; then
         rm -rf "$tmp_dir"
         steel_fail "UPDATE ERROR" "Failed to fetch latest release from GitHub" "$tmp_dir" "steel update" "Check your internet connection and git installation."
     fi
