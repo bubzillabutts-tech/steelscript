@@ -1,6 +1,6 @@
 pkgbase = steelscript
 	pkgdesc = A simpler, Rust-inspired compiled programming language (.st) with 2D/3D graphics and physics
-	pkgver = 3.1.9
+	pkgver = 3.2.0
 	pkgrel = 1
 	url = https://archlinux.org
 	arch = x86_64
@@ -19,7 +19,7 @@ pkgbase = steelscript
 	source = steel-lang.xml
 	source = text-x-steel.svg
 	sha256sums = 497acc5d6b14275105fd723389099f00c374094755c115b3914d119662b15f7f
-	sha256sums = d7903653bd154e9c4cd274eb377bd2033dacf0ad6115b1774ffd34e5e93c3af0
+	sha256sums = 0309bbb222cb9ccff83108323e47ddefd65ffde819744421adb0cbb180a233da
 	sha256sums = a64290a8d77a627fab138aac7bd43f67700f9db3b12cdaa653c4024e1cbc33aa
 	sha256sums = b4e11a91ee92cf3a17d2f641175f311d3f6b858345ee50dbe16adca4d978266d
 	sha256sums = f4684ab80897b3fad0abcf4f0a65eaa8a5480978e99d6e5e2a78288b0ca666e8
