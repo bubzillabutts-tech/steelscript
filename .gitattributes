@@ -1,1 +1,2 @@
 *.st linguist-detectable=false
+packages/*.st linguist-detectable=false
