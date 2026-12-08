@@ -18,7 +18,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v3.1.3 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v3.1.4 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -104,7 +104,7 @@ print(1 if datetime.date.today() == easter else 0)
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v3.1.3 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v3.1.4 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -218,15 +218,21 @@ publish_target() {
     [[ $is_pack -eq 1 ]] && kind_label="Package"
 
     echo "Publishing Steel $kind_label '$pub_name' online (no account required)..."
-    if [[ $is_pack -eq 1 ]] && [[ -f "$APP_DIR/rentry_reg.py" ]]; then
+    if [[ -f "$APP_DIR/rentry_reg.py" ]]; then
+        local reg_cmd="publish"
+        [[ $is_pack -eq 0 ]] && reg_cmd="publish-proj"
         local reg_out slug edit_code reg_url
-        if reg_out="$(python3 "$APP_DIR/rentry_reg.py" publish "$pub_name" "$upload_file" 2>/dev/null)" && [[ -n "$reg_out" ]]; then
+        if reg_out="$(python3 "$APP_DIR/rentry_reg.py" "$reg_cmd" "$pub_name" "$upload_file" 2>/dev/null)" && [[ -n "$reg_out" ]]; then
             read -r slug edit_code reg_url <<< "$reg_out"
             echo ""
-            echo "Published Package '$pub_name' to global rentry.co registry!"
+            echo "Published $kind_label '$pub_name' to global rentry.co registry!"
             echo "Direct URL : $reg_url"
             [[ -n "$edit_code" ]] && echo "Edit Code  : $edit_code (save this to edit/delete later)"
-            echo "Install cmd: steel package get $pub_name"
+            if [[ $is_pack -eq 1 ]]; then
+                echo "Install cmd: steel package get $pub_name"
+            else
+                echo "Source cmd : curl -fsSL $reg_url"
+            fi
             return 0
         fi
     fi
@@ -497,6 +503,6 @@ HLP
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 3.1.3" ;;
+    --version|-v) echo "steel 3.1.4" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
