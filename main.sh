@@ -17,21 +17,25 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v%s — A simpler, Rust-inspired language (.st)\n' "$("$HELPERS/version")"
+    printf '  STEEL TOOLCHAIN v2.3.0 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
-    printf 'PROJECT COMMANDS:\n'
-    printf '  steel new <name>                       Create a new Steel project (.conf, .footprint, files/)
-  steel newpackage <name>                Create a new Steel package project (1.0.0pack) ready for steel publish\n'
+    printf 'PROJECT & PACKAGE COMMANDS:\n'
+    printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
+    printf '  steel newpackage <name>                Create a new Steel package (<name>-package, type=Steel+Package)\n'
     printf '  steel build [dir]                      Compile files/main.st + [PACKAGES] into a native binary\n'
     printf '  steel run [dir]                        Build and immediately execute the compiled project binary\n'
-    printf '  steel delete <name> [--yes]            Safely delete a Steel project (verifies .footprint first)
-  steel update                           Fetch and install the latest SteelScript release from GitHub\n\n'
+    printf '  steel publish <file.st|dir> [name]     Publish a Steel package or project online (no account)\n'
+    printf '  steel delete <name> [--yes]            Safely delete a Steel project or package (.footprint check)\n'
+    printf '  steel update                           Fetch and install the latest SteelScript release from GitHub\n\n'
     printf 'PACKAGE MANAGER COMMANDS:\n'
     printf '  steel package make <file.st> <name>    Publish a .st file as a reusable global Steel package\n'
     printf '  steel package install <name>           Add a package from your registry to the current project'\''s .conf\n'
     printf '  steel package delete <name>            Remove a package from the current project'\''s .conf\n'
     printf '  steel package delete <name> --global   Delete a package permanently from your global registry\n'
-    printf '  steel package list                     Show packages installed in the current project & global registry\n\n'
+    printf '  steel package list                     Show packages installed in the current project & global registry\n'
+    printf '  steel package online                   List all Steel libraries in the official online registry\n'
+    printf '  steel package get <name|url> [name]    Download a library from the registry or any URL into your project\n'
+    printf '  steel package publish <file.st> [name] Upload a .st library anonymously (no account needed)\n\n'
     printf 'INFO & HELP COMMANDS:\n'
     printf '  steel help | --help | -h               Show this CLI command reference\n'
     printf '  steel helpcode                         Show all Steel (.st) language syntax & built-in functions\n'
@@ -40,93 +44,143 @@ show_help() {
 }
 
 show_helpcode() {
-    cat <<'CODE'
-======================================================================
-  STEEL v2.0.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE
-======================================================================
-
-1. FUNCTIONS, VARIABLES & CONTROL FLOW:
-  func main() = { ... }                    Entry point of every Steel program
-  func add(a: int, b: int) -> int = { ... } / func sq(x: int) -> int = x * x
-  var x = 10   |   var name: text = "Steel"   |   const PI: float = 3.14159
-  Types: int, float, text, bool, void
-  if ... { } elif ... { } else { }   |   unless cond { }   |   until done { }
-  repeat 5 { }   |   for i in 0..10 { }   |   for i in 0..=10 { }   |   while cond { }
-
-2. PRINTING, INPUT & TERMINAL:
-  say("Hello, {name}!") / say("Val: {}", x) / print("No newline")
-  ask("Prompt: ")   |   clear()   |   sleep(ms)   |   panic("msg")   |   exit_code(0)
-
-3. STRINGS, FILES & SYSTEM:
-  len(s), upper(s), lower(s), trim(s), contains(s, sub), starts_with(s, p), ends_with(s, suf)
-  eq(a, b), index_of(s, sub), join_str(a, b), substr(s, st, ln), char_at(s, i)
-  repeat_str(s, n), replace_str(s, old, new), to_int(s), to_float(s), to_text(n), float_to_text(f)
-  save(p, txt), append_file(p, txt), load(p), exists(p), delete_file(p), file_size(p)
-  is_dir(p), make_dir(p), list_dir(p), shell(cmd), env(k), set_env(k, v)
-  time_sec(), time_ms(), cpu_count()
-
-4. MATH, VECTORS & EASING:
-  rand(min, max), rand_float(lo, hi), clamp(v, lo, hi), clamp_f(v, lo, hi)
-  abs_i(x), abs_f(x), min_i(a, b), max_i(a, b), min_f(a, b), max_f(a, b), sign_i(x), sign_f(x)
-  sqrt(x), pow(b, e), sin(x), cos(x), tan(x), asin(x), acos(x), atan(x), atan2(y, x)
-  floor(x), ceil(x), round(x), fmod(a, b), log(x), exp(x), hypot(x, y), deg2rad(d), rad2deg(r)
-  lerp(a, b, t), inv_lerp(a, b, v), remap(v, i1, i2, o1, o2), smoothstep(e0, e1, x), wrap_f(v, lo, hi)
-  ease_in_quad(t), ease_out_quad(t), ease_in_out_quad(t), ease_in_cubic(t), ease_out_cubic(t), ease_out_bounce(t)
-  dist_2d(x1,y1,x2,y2), dist_3d(x1,y1,z1,x2,y2,z2), angle_2d(x1,y1,x2,y2), dot_2d(...), cross_2d(...), vec2_len(x,y), vec3_len(x,y,z)
-
-5. WINDOW & DISPLAY:
-  win_open(w, h, title), win_close(), win_should_close(), win_ready(), win_fps(60), get_fps()
-  win_delta(), win_time(), win_width(), win_height(), monitor_w(), monitor_h()
-  win_fullscreen(), win_toggle_fullscreen(), win_maximize(), win_minimize(), win_restore()
-  win_set_title(t), win_set_pos(x, y), win_set_size(w, h), screenshot("out.png")
-  cursor_show(), cursor_hide(), cursor_hidden()
-
-6. 2D & 3D GRAPHICS, TEXTURES & FONTS:
-  draw_begin(), draw_end(), clear_bg(r, g, b), draw_fps(x, y)
-  draw_pixel(x, y, r, g, b), draw_line(x1, y1, x2, y2, r, g, b), draw_line_thick(x1, y1, x2, y2, thick, r, g, b)
-  draw_rect(x, y, w, h, r, g, b), draw_rect_alpha(x, y, w, h, r, g, b, a), draw_rect_lines(...), draw_rect_round(...)
-  draw_circle(x, y, rad, r, g, b), draw_circle_alpha(...), draw_circle_lines(...), draw_ellipse(...)
-  draw_triangle(x1, y1, x2, y2, x3, y3, r, g, b), draw_poly(x, y, sides, rad, rot, r, g, b)
-  cam2d_set(ox, oy, tx, ty, rot, zoom), begin_2d(), end_2d()
-  cam3d_set(px, py, pz, tx, ty, tz, fov), cam3d_update(mode), begin_3d(), end_3d()
-  draw_cube(x,y,z,w,h,l,r,g,b), draw_cube_wires(...), draw_sphere(x,y,z,rad,r,g,b), draw_sphere_wires(...)
-  draw_cylinder(x,y,z,rt,rb,h,r,g,b), draw_plane(x,y,z,w,l,r,g,b), draw_grid_3d(slices, spacing)
-  draw_text(txt, x, y, size, r, g, b), measure_text(txt, size)
-  load_tex(path), unload_tex(id), draw_tex(id, x, y), draw_tex_ex(id, x, y, rot, scale), tex_w(id), tex_h(id)
-
-7. INPUT (KEYBOARD, MOUSE & GAMEPAD) & AUDIO:
-  key_down(k), key_pressed(k), key_released(k), key_up(k), last_key(), last_char()
-  mouse_x(), mouse_y(), mouse_dx(), mouse_dy(), mouse_down(b), mouse_pressed(b), mouse_released(b), mouse_wheel(), set_mouse_pos(x, y)
-  gamepad_avail(pad), gamepad_down(pad, btn), gamepad_axis(pad, axis)
-  audio_open(), audio_close(), set_master_vol(v), load_sound(path), play_sound(id), stop_sound(id), set_sound_vol(id, v)
-
-8. 2D RIGID-BODY PHYSICS ENGINE:
-  phys_init(gx, gy), phys_step(dt), phys_clear(), phys_count(), phys_set_gravity(gx, gy), phys_gx(), phys_gy()
-  phys_box(x, y, w, h, mass, bounce), phys_circle(x, y, rad, mass, bounce)
-  phys_static_box(x, y, w, h), phys_static_circle(x, y, rad), phys_destroy(id), phys_exists(id)
-  phys_x(id), phys_y(id), phys_w(id), phys_h(id), phys_r(id), phys_vx(id), phys_vy(id)
-  phys_set_pos(id, x, y), phys_set_vel(id, vx, vy), phys_force(id, fx, fy), phys_impulse(id, ix, iy)
-  phys_set_bounce(id, b), phys_set_friction(id, f), phys_set_tag(id, tag), phys_tag(id)
-  phys_colliding(a, b), hit_rects(...), hit_circles(...), hit_point_rect(...), hit_point_circle(...)
-======================================================================
-CODE
+    printf '======================================================================\n'
+    printf '  STEEL v2.3.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '======================================================================\n\n'
+    printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
+    printf '  func main() = { ... }                    Entry point of every Steel program\n'
+    printf '  func add(a: int, b: int) -> int = { ... } / func sq(x: int) -> int = x * x\n'
+    printf '  var x = 10   |   var name: text = "Steel"   |   const PI: float = 3.14159\n'
+    printf '  Types: int, float, text, bool, void\n'
+    printf '  if ... { } elif ... { } else { }   |   unless cond { }   |   until done { }\n'
+    printf '  repeat 5 { }   |   for i in 0..10 { }   |   for i in 0..=10 { }   |   while cond { }\n\n'
+    printf '2. PRINTING, INPUT & TERMINAL:\n'
+    printf '  say("Hello, {name}!") / say("Val: {}", x) / print("No newline")\n'
+    printf '  ask("Prompt: ")   |   clear()   |   sleep(ms)   |   panic("msg")   |   exit_code(0)\n\n'
+    printf '3. STRINGS, FILES & SYSTEM:\n'
+    printf '  len(s), upper(s), lower(s), trim(s), contains(s, sub), starts_with(s, p), ends_with(s, suf)\n'
+    printf '  eq(a, b), index_of(s, sub), join_str(a, b), substr(s, st, ln), char_at(s, i)\n'
+    printf '  repeat_str(s, n), replace_str(s, old, new), to_int(s), to_float(s), to_text(n), float_to_text(f)\n'
+    printf '  save(p, txt), append_file(p, txt), load(p), exists(p), delete_file(p), file_size(p)\n'
+    printf '  is_dir(p), make_dir(p), list_dir(p), shell(cmd), env(k), set_env(k, v)\n'
+    printf '  time_sec(), time_ms(), cpu_count()\n\n'
+    printf '4. MATH, VECTORS & EASING:\n'
+    printf '  rand(min, max), rand_float(lo, hi), clamp(v, lo, hi), clamp_f(v, lo, hi)\n'
+    printf '  abs_i(x), abs_f(x), min_i(a, b), max_i(a, b), min_f(a, b), max_f(a, b), sign_i(x), sign_f(x)\n'
+    printf '  sqrt(x), pow(b, e), sin(x), cos(x), tan(x), asin(x), acos(x), atan(x), atan2(y, x)\n'
+    printf '  floor(x), ceil(x), round(x), fmod(a, b), log(x), exp(x), hypot(x, y), deg2rad(d), rad2deg(r)\n'
+    printf '  lerp(a, b, t), inv_lerp(a, b, v), remap(v, i1, i2, o1, o2), smoothstep(e0, e1, x), wrap_f(v, lo, hi)\n'
+    printf '  ease_in_quad(t), ease_out_quad(t), ease_in_out_quad(t), ease_in_cubic(t), ease_out_cubic(t), ease_out_bounce(t)\n'
+    printf '  dist_2d(x1,y1,x2,y2), dist_3d(x1,y1,z1,x2,y2,z2), angle_2d(x1,y1,x2,y2), dot_2d(...), cross_2d(...), vec2_len(x,y), vec3_len(x,y,z)\n\n'
+    printf '5. WINDOW & DISPLAY:\n'
+    printf '  win_open(w, h, title), win_close(), win_should_close(), win_ready(), win_fps(60), get_fps()\n'
+    printf '  win_delta(), win_time(), win_width(), win_height(), monitor_w(), monitor_h()\n'
+    printf '  win_fullscreen(), win_toggle_fullscreen(), win_maximize(), win_minimize(), win_restore()\n'
+    printf '  win_set_title(t), win_set_pos(x, y), win_set_size(w, h), screenshot("out.png")\n'
+    printf '  cursor_show(), cursor_hide(), cursor_hidden()\n\n'
+    printf '6. 2D & 3D GRAPHICS, TEXTURES & FONTS:\n'
+    printf '  draw_begin(), draw_end(), clear_bg(r, g, b), draw_fps(x, y)\n'
+    printf '  draw_pixel(x, y, r, g, b), draw_line(x1, y1, x2, y2, r, g, b), draw_line_thick(x1, y1, x2, y2, thick, r, g, b)\n'
+    printf '  draw_rect(x, y, w, h, r, g, b), draw_rect_alpha(x, y, w, h, r, g, b, a), draw_rect_lines(...), draw_rect_round(...)\n'
+    printf '  draw_circle(x, y, rad, r, g, b), draw_circle_alpha(...), draw_circle_lines(...), draw_ellipse(...)\n'
+    printf '  draw_triangle(x1, y1, x2, y2, x3, y3, r, g, b), draw_poly(x, y, sides, rad, rot, r, g, b)\n'
+    printf '  cam2d_set(ox, oy, tx, ty, rot, zoom), begin_2d(), end_2d()\n'
+    printf '  cam3d_set(px, py, pz, tx, ty, tz, fov), cam3d_update(mode), begin_3d(), end_3d()\n'
+    printf '  draw_cube(x,y,z,w,h,l,r,g,b), draw_cube_wires(...), draw_sphere(x,y,z,rad,r,g,b), draw_sphere_wires(...)\n'
+    printf '  draw_cylinder(x,y,z,rt,rb,h,r,g,b), draw_plane(x,y,z,w,l,r,g,b), draw_grid_3d(slices, spacing)\n'
+    printf '  draw_text(txt, x, y, size, r, g, b), measure_text(txt, size)\n'
+    printf '  load_tex(path), unload_tex(id), draw_tex(id, x, y), draw_tex_ex(id, x, y, rot, scale), tex_w(id), tex_h(id)\n\n'
+    printf '7. INPUT (KEYBOARD, MOUSE & GAMEPAD) & AUDIO:\n'
+    printf '  key_down(k), key_pressed(k), key_released(k), key_up(k), last_key(), last_char()\n'
+    printf '  mouse_x(), mouse_y(), mouse_dx(), mouse_dy(), mouse_down(b), mouse_pressed(b), mouse_released(b), mouse_wheel(), set_mouse_pos(x, y)\n'
+    printf '  gamepad_avail(pad), gamepad_down(pad, btn), gamepad_axis(pad, axis)\n'
+    printf '  audio_open(), audio_close(), set_master_vol(v), load_sound(path), play_sound(id), stop_sound(id), set_sound_vol(id, v)\n\n'
+    printf '8. 2D RIGID-BODY PHYSICS ENGINE:\n'
+    printf '  phys_init(gx, gy), phys_step(dt), phys_clear(), phys_count(), phys_set_gravity(gx, gy), phys_gx(), phys_gy()\n'
+    printf '  phys_box(x, y, w, h, mass, bounce), phys_circle(x, y, rad, mass, bounce)\n'
+    printf '  phys_static_box(x, y, w, h), phys_static_circle(x, y, rad), phys_destroy(id), phys_exists(id)\n'
+    printf '  phys_x(id), phys_y(id), phys_w(id), phys_h(id), phys_r(id), phys_vx(id), phys_vy(id)\n'
+    printf '  phys_set_pos(id, x, y), phys_set_vel(id, vx, vy), phys_force(id, fx, fy), phys_impulse(id, ix, iy)\n'
+    printf '  phys_set_bounce(id, b), phys_set_friction(id, f), phys_set_tag(id, tag), phys_tag(id)\n'
+    printf '  phys_colliding(a, b), hit_rects(...), hit_circles(...), hit_point_rect(...), hit_point_circle(...)\n'
+    printf '======================================================================\n'
 }
+
 delete_project() {
     local target="$1" force="$2"
-    [[ -z "$target" ]] && steel_fail "CLI ERROR" "Missing project name" "$PWD" "steel delete" "Specify which Steel project to delete: steel delete <project_name>"
+    [[ -z "$target" ]] && steel_fail "CLI ERROR" "Missing project or package name" "$PWD" "steel delete" "Usage: steel delete <name> [--yes]"
     local proj_dir="$(realpath -m "$target")"
-    [[ ! -d "$proj_dir" ]] && steel_fail "FILE ERROR" "Project directory does not exist" "$proj_dir" "$target" "Check the folder name and path."
+    [[ ! -d "$proj_dir" ]] && steel_fail "FILE ERROR" "Directory does not exist" "$proj_dir" "$target" "Check the folder name and path."
     local footprint="$proj_dir/.footprint"
     [[ ! -f "$footprint" ]] && steel_fail "SAFETY ERROR" "Refusing to delete: missing .footprint file" "$proj_dir" "$target" "Only folders with '.footprint' can be removed."
-    local fp_type="$(awk '/^\[TYPE\]$/{in_type=1;next} /^\[/{in_type=0} in_type && /^type=/{sub(/^type=/,"");print;exit}' "$footprint" | tr -d '\r[:space:]')"
-    [[ "$fp_type" != "Steel" ]] && steel_fail "SAFETY ERROR" "Invalid .footprint project type ('$fp_type')" "$footprint" "type=$fp_type" "Expected 'type=Steel'."
+    local fp_type="$(awk '/^\[TYPE\]$/{in_t=1;next} /^\[/{in_t=0} in_t && /^type=/{sub(/^type=/,"");print;exit}' "$footprint" | tr -d '\r[:space:]')"
+    if [[ "$fp_type" != "Steel+Project" && "$fp_type" != "Steel+Package" && "$fp_type" != "Steel" ]]; then
+        steel_fail "SAFETY ERROR" "Invalid .footprint type ('$fp_type')" "$footprint" "type=$fp_type" "Expected 'type=Steel+Project' or 'type=Steel+Package'."
+    fi
     if [[ "$force" != "--yes" && "$force" != "-y" ]]; then
-        printf "Are you sure you want to permanently delete Steel project '%s'? [y/N]: " "$proj_dir"
+        printf "Are you sure you want to permanently delete '%s'? [y/N]: " "$proj_dir"
         read -r confirm
         [[ ! "$confirm" =~ ^[Yy]$ ]] && { echo "Deletion cancelled."; exit 0; }
     fi
     rm -rf "$proj_dir"
-    echo "Deleted Steel project '$target'!"
+    echo "Deleted '$target'!"
+}
+
+publish_target() {
+    local target="$1" custom_name="$2"
+    [[ -z "$target" ]] && steel_fail "CLI ERROR" "Missing project or package path" "$PWD" "steel publish" "Usage: steel publish <file.st|dir> [name]"
+    [[ ! -e "$target" && -d "${target}-package" ]] && target="${target}-package"
+    [[ ! -e "$target" ]] && steel_fail "FILE ERROR" "Target not found" "$(realpath -m "$target")" "$target" "Verify the file or directory exists."
+
+    local upload_file="" pub_name="" is_pack=0
+    if [[ -d "$target" ]]; then
+        local dir_path="$(realpath -m "$target")"
+        [[ ! -f "$dir_path/.conf" ]] && steel_fail "PROJECT ERROR" "Missing .conf in directory" "$dir_path/.conf" "steel publish" "Include a .conf file."
+        pub_name="${custom_name:-$(CONF_FILE="$dir_path/.conf" "$HELPERS/name")}"
+        pub_name="${pub_name%-package}"
+        local dir_fp=""
+        [[ -f "$dir_path/.footprint" ]] && dir_fp="$(awk '/^\[TYPE\]$/{in_t=1;next} /^\[/{in_t=0} in_t && /^type=/{sub(/^type=/,"");print;exit}' "$dir_path/.footprint" | tr -d '\r[:space:]')"
+        [[ "$dir_fp" == "Steel+Package" || "$(basename "$dir_path")" == *-package ]] && is_pack=1
+        upload_file="$dir_path/files/main.st"
+        [[ ! -f "$upload_file" ]] && steel_fail "FILE ERROR" "Missing files/main.st" "$upload_file" "$target" "Ensure files/main.st exists."
+    else
+        upload_file="$target"
+        pub_name="${custom_name:-$(basename "$target" .st)}"
+        pub_name="${pub_name%-package}"
+        if [[ -f "$(dirname "$target")/.footprint" ]]; then
+            local file_fp="$(awk '/^\[TYPE\]$/{in_t=1;next} /^\[/{in_t=0} in_t && /^type=/{sub(/^type=/,"");print;exit}' "$(dirname "$target")/.footprint" | tr -d '\r[:space:]')"
+            [[ "$file_fp" == "Steel+Package" ]] && is_pack=1
+        fi
+        [[ "$target" == *-package.st ]] && is_pack=1
+    fi
+
+    [[ ! "$pub_name" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid name '$pub_name'" "$target" "$pub_name" "Use only letters, numbers, - or _."
+    local kind_label="Project"
+    [[ $is_pack -eq 1 ]] && kind_label="Package"
+
+    echo "Publishing Steel $kind_label '$pub_name' online (no account required)..."
+    local share_url="" del_code=""
+    local np_json
+    np_json="$(curl -fsSL --data-binary @"$upload_file" -H "Content-Type: text/plain" -H "NP-Expiry: never" https://nullpaste.org 2>/dev/null)"
+    if [[ -n "$np_json" ]]; then
+        read -r share_url del_code < <(printf "%s" "$np_json" | python3 -c "import sys,json; d=json.load(sys.stdin); u=d.get('rawUrl') or d.get('raw_url') or (('https://nullpaste.org(d['id'])) if 'id' in d else ''); c=d.get('deleteCode') or d.get('delete_code') or ''; print(u, c)" 2>/dev/null)
+    fi
+    if [[ ! "$share_url" =~ ^https?:// ]]; then
+        local dp_url
+        dp_url="$(curl -fsSL -F "content=<-" -F "format=url" -F "expiry_days=365" https://dpaste.org < "$upload_file" 2>/dev/null | tr -d '\r\n')"
+        [[ "$dp_url" =~ ^https?:// ]] && share_url="${dp_url%/}/raw"
+    fi
+    [[ ! "$share_url" =~ ^https?:// ]] && steel_fail "NETWORK ERROR" "Anonymous upload failed on all hosts" "nullpaste.org / dpaste.org" "steel publish" "Check your internet connection."
+
+    echo ""
+    echo "Published $kind_label '$pub_name'!"
+    echo "Direct URL : $share_url"
+    [[ -n "$del_code" ]] && echo "Delete Code: $del_code (save this to delete later)"
+    if [[ $is_pack -eq 1 ]]; then
+        echo "Install cmd: steel package get $share_url $pub_name"
+    else
+        echo "Fetch cmd  : curl -fsSL $share_url -o main.st"
+    fi
 }
 
 manage_packages() {
@@ -156,6 +210,43 @@ manage_packages() {
             awk -v pkg="$ARG3" '/^\[PACKAGES\]$/{p=1;print;next} /^\[END\]$/{p=0;print;next} p&&$0==pkg{next} {print}' "$PWD/.conf" > "$PWD/.conf.tmp" && mv "$PWD/.conf.tmp" "$PWD/.conf"
             echo "Removed package '$ARG3' from .conf!"
             ;;
+        online)
+            local reg_raw="https://githubusercontent.com"
+            echo "Fetching online Steel package registry..."
+            local idx
+            if ! idx="$(curl -fsSL "$reg_raw/index.txt" 2>/dev/null)"; then
+                steel_fail "NETWORK ERROR" "Failed to reach online package registry" "$reg_raw/index.txt" "steel package online" "Check your internet connection."
+            fi
+            echo "Available official online packages:"
+            echo "$idx" | sed 's/^/  * /'
+            ;;
+        get|fetch)
+            [[ -z "$ARG3" ]] && steel_fail "CLI ERROR" "Missing package name or URL" "$PWD" "steel package get" "Usage: steel package get <name|url> [name]"
+            local pkg_url="" pkg_name=""
+            if [[ "$ARG3" =~ ^https?:// ]]; then
+                pkg_url="$ARG3"
+                pkg_name="${ARG4:-$(basename "${ARG3%%\?*}" .st)}"
+            else
+                pkg_name="$ARG3"
+                pkg_url="https://githubusercontent.com{pkg_name}.st"
+            fi
+            pkg_name="${pkg_name%-package}"
+            [[ ! "$pkg_name" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name '$pkg_name'" "$PWD" "$pkg_name" "Specify a valid name: steel package get <url> <name>"
+            local dest="$PKG_REGISTRY/${pkg_name}.st"
+            echo "Downloading package '$pkg_name'..."
+            if ! curl -fsSL "$pkg_url" -o "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
+                rm -f "$dest"
+                steel_fail "PACKAGE ERROR" "Failed to download package '$pkg_name'" "$pkg_url" "$pkg_name" "Verify the package name or URL is valid."
+            fi
+            echo "Saved '$pkg_name' to global registry ($dest)!"
+            if [[ -f "$PWD/.conf" ]]; then
+                if ! CONF_FILE="$PWD/.conf" "$HELPERS/packages" | grep -Fxq "$pkg_name"; then
+                    awk -v pkg="$pkg_name" '/^\[PACKAGES\]$/ { print; print pkg; next } { print }' "$PWD/.conf" > "$PWD/.conf.tmp" && mv "$PWD/.conf.tmp" "$PWD/.conf"
+                    echo "Installed '$pkg_name' into current project .conf!"
+                fi
+            fi
+            ;;
+        publish) publish_target "$ARG3" "$ARG4" ;;
         list)
             if [[ -f "$PWD/.conf" ]]; then
                 echo "Installed in project ($PWD/.conf):"
@@ -166,8 +257,29 @@ manage_packages() {
             echo "Available in registry ($PKG_REGISTRY):"
             compgen -G "$PKG_REGISTRY/*.st" > /dev/null && for f in "$PKG_REGISTRY"/*.st; do echo "  - $(basename "$f" .st)"; done || echo "  (none)"
             ;;
-        *) steel_fail "CLI ERROR" "Unknown package subcommand '$SUBCMD'" "$PWD" "steel package $SUBCMD" "Use: install, delete, make, list." ;;
+        *) steel_fail "CLI ERROR" "Unknown package subcommand '$SUBCMD'" "$PWD" "steel package $SUBCMD" "Use: install, delete, make, list, online, get, publish." ;;
     esac
+}
+
+update_steel() {
+    if ! command -v makepkg >/dev/null 2>&1; then
+        steel_fail "UPDATE ERROR" "makepkg not found" "$PWD" "steel update" "Automatic updates require Arch Linux with makepkg installed."
+    fi
+    local repo_url="https://github.com/bubzillabutts-tech/steelscript.git"
+    local tmp_dir="$(mktemp -d /tmp/steel_update_XXXXXX)"
+    echo "Checking for SteelScript updates..."
+    if ! git clone --depth 1 "$repo_url" "$tmp_dir"; then
+        rm -rf "$tmp_dir"
+        steel_fail "UPDATE ERROR" "Failed to fetch latest release from GitHub" "$repo_url" "steel update" "Check your internet connection."
+    fi
+    (cd "$tmp_dir" && makepkg -si)
+    local status=$?
+    rm -rf "$tmp_dir"
+    if [[ $status -eq 0 ]]; then
+        echo "SteelScript updated successfully!"
+    else
+        steel_fail "UPDATE ERROR" "Build or installation failed during update" "$tmp_dir" "makepkg -si" "Run makepkg -si manually inside a cloned repo."
+    fi
 }
 
 build_project() {
@@ -175,8 +287,10 @@ build_project() {
     [[ ! -f "$project_dir/.conf" ]] && steel_fail "PROJECT ERROR" "Missing .conf file" "$project_dir/.conf" "steel build" "Run inside a Steel project."
     local proj_name="$(CONF_FILE="$project_dir/.conf" "$HELPERS/name")"
     local proj_ver="$(CONF_FILE="$project_dir/.conf" "$HELPERS/version")"
-    if [[ "$proj_ver" == *pack ]]; then
-        steel_fail "PACKAGE ERROR" "Cannot compile a Steel package directly ($proj_ver)" "$project_dir/.conf" "$proj_name" "Packages contain reusable .st code rather than a standalone binary. Use 'steel publish' or 'steel package make' instead."
+    local fp_type=""
+    [[ -f "$project_dir/.footprint" ]] && fp_type="$(awk '/^\[TYPE\]$/{in_t=1;next} /^\[/{in_t=0} in_t && /^type=/{sub(/^type=/,"");print;exit}' "$project_dir/.footprint" | tr -d '\r[:space:]')"
+    if [[ "$fp_type" == "Steel+Package" || "$(basename "$project_dir")" == *-package ]]; then
+        steel_fail "PACKAGE ERROR" "Cannot compile a Steel package directly" "$project_dir/.footprint" "$proj_name" "Packages contain reusable .st code rather than a standalone binary. Use 'steel publish' instead."
     fi
     local src_file="$project_dir/files/main.st"
     local out_bin="$project_dir/$proj_name"
@@ -224,49 +338,29 @@ open(sys.argv[1], "w").writelines(out)' "$tmp_st"
     echo "Finished building: $out_bin"
 }
 
-update_steel() {
-    if ! command -v makepkg >/dev/null 2>&1; then
-        steel_fail "UPDATE ERROR" "makepkg not found" "$PWD" "steel update" "Automatic updates require Arch Linux with makepkg installed."
-    fi
-    local repo_user="bubzillabutts-tech"
-    local repo_name="steelscript"
-    local tmp_dir
-    tmp_dir="$(mktemp -d /tmp/steel_update_XXXXXX)"
-    echo "Checking for SteelScript updates..."
-    if ! git clone --depth 1 "https://github.com/bubzillabutts-tech/steelscript" "$tmp_dir"; then
-        rm -rf "$tmp_dir"
-        steel_fail "UPDATE ERROR" "Failed to fetch latest release from GitHub" "$tmp_dir" "steel update" "Check your internet connection and git installation."
-    fi
-    (cd "$tmp_dir" && makepkg -si)
-    local status=$?
-    rm -rf "$tmp_dir"
-    if [[ $status -eq 0 ]]; then
-        echo "SteelScript updated successfully!"
-    else
-        steel_fail "UPDATE ERROR" "Build or installation failed during update" "$tmp_dir" "makepkg -si" "Run makepkg -si manually inside a cloned repo to inspect errors."
-    fi
-}
-
 case "$CMD" in
     new)
         [[ -z "$SUBCMD" ]] && steel_fail "CLI ERROR" "Missing project name" "$PWD" "steel new" "Usage: steel new <project_name>"
         mkdir -p "$SUBCMD/files"
         printf '[PACKAGES]\n\n[END]\n[NAME]\n"%s"\n[END]\n[VERSION]\n1.0.0\n[END]\n' "$SUBCMD" > "$SUBCMD/.conf"
-        printf '[TYPE]\ntype=Steel\n[END]\n' > "$SUBCMD/.footprint"
+        printf '[TYPE]\ntype=Steel+Project\n[END]\n' > "$SUBCMD/.footprint"
         printf 'func main() = {\n    var name = "%s"\n    say("Hello from {name}!")\n}\n' "$SUBCMD" > "$SUBCMD/files/main.st"
         printf '#!/bin/bash\nSCRIPT_PATH="$(realpath "${BASH_SOURCE[0]}")"\nDIR="$(dirname "$SCRIPT_PATH")"\nPDIR="$(dirname "$DIR")"\nsteel build "$PDIR"\n' > "$SUBCMD/files/build.sh"
         chmod +x "$SUBCMD/files/build.sh"
-        echo "Created Steel project '$SUBCMD'!"
+        echo "Created Steel project '$SUBCMD' (type=Steel+Project)!"
         ;;
     newpackage|newpkg)
         [[ -z "$SUBCMD" ]] && steel_fail "CLI ERROR" "Missing package name" "$PWD" "steel newpackage" "Usage: steel newpackage <package_name>"
-        [[ ! "$SUBCMD" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name" "$PWD" "$SUBCMD" "Use only letters, numbers, '-' or '_'."
-        mkdir -p "$SUBCMD/files"
-        printf '[PACKAGES]\n\n[END]\n[NAME]\n"%s"\n[END]\n[VERSION]\n1.0.0pack\n[END]\n' "$SUBCMD" > "$SUBCMD/.conf"
-        printf '[TYPE]\ntype=Steel\n[END]\n' > "$SUBCMD/.footprint"
-        printf '// Steel Package: %s\n// Publish online anytime with: steel publish %s\n\nfunc %s_hello() = {\n    say("Hello from package %s!")\n}\n' "$SUBCMD" "$SUBCMD" "$SUBCMD" "$SUBCMD" > "$SUBCMD/files/main.st"
-        echo "Created Steel package '$SUBCMD' (1.0.0pack)!"
-        echo "Edit $SUBCMD/files/main.st and run: steel publish $SUBCMD"
+        local pkg_dir="$SUBCMD"
+        [[ "$pkg_dir" != *-package ]] && pkg_dir="${pkg_dir}-package"
+        local base_name="${pkg_dir%-package}"
+        [[ ! "$base_name" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name" "$PWD" "$SUBCMD" "Use only letters, numbers, '-' or '_'."
+        mkdir -p "$pkg_dir/files"
+        printf '[PACKAGES]\n\n[END]\n[NAME]\n"%s"\n[END]\n[VERSION]\n1.0.0\n[END]\n' "$pkg_dir" > "$pkg_dir/.conf"
+        printf '[TYPE]\ntype=Steel+Package\n[END]\n' > "$pkg_dir/.footprint"
+        printf '// Steel Package: %s\n// Publish online anytime with: steel publish %s\n\nfunc %s_hello() = {\n    say("Hello from package %s!")\n}\n' "$pkg_dir" "$pkg_dir" "$base_name" "$base_name" > "$pkg_dir/files/main.st"
+        echo "Created Steel package '$pkg_dir' (type=Steel+Package)!"
+        echo "Edit $pkg_dir/files/main.st and run: steel publish $pkg_dir"
         ;;
     build) build_project "$SUBCMD" ;;
     run)
@@ -276,11 +370,12 @@ case "$CMD" in
         echo "--- Running $PROJ_NAME ---"
         "$PROJECT_DIR/$PROJ_NAME"
         ;;
+    publish) publish_target "$SUBCMD" "$ARG3" ;;
     delete|del) delete_project "$SUBCMD" "$ARG3" ;;
-    update) update_steel ;;
     package|pkg) manage_packages ;;
+    update) update_steel ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") show_help ;;
-    --version|-v) echo "steel $("$HELPERS/version")" ;;
+    --version|-v) echo "steel 2.3.0" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
