@@ -24,6 +24,7 @@ show_help() {
     printf '  steel build [dir]                      Compile files/main.st + [PACKAGES] into a native binary\n'
     printf '  steel run [dir]                        Build and immediately execute the compiled project binary\n'
     printf '  steel delete <name> [--yes]            Safely delete a Steel project (verifies .footprint first)\n\n'
+  steel update                           Fetch and install the latest SteelScript release from GitHub
     printf 'PACKAGE MANAGER COMMANDS:\n'
     printf '  steel package make <file.st> <name>    Publish a .st file as a reusable global Steel package\n'
     printf '  steel package install <name>           Add a package from your registry to the current project'\''s .conf\n'
@@ -202,6 +203,29 @@ open(sys.argv[1], "w").writelines(out)' "$tmp_st"
     echo "Finished building: $out_bin"
 }
 
+update_steel() {
+    if ! command -v makepkg >/dev/null 2>&1; then
+        steel_fail "UPDATE ERROR" "makepkg not found" "$PWD" "steel update" "Automatic updates require Arch Linux with makepkg installed."
+    fi
+    local repo_user="bubzillabutts-tech"
+    local repo_name="steelscript"
+    local tmp_dir
+    tmp_dir="$(mktemp -d /tmp/steel_update_XXXXXX)"
+    echo "Checking for SteelScript updates..."
+    if ! git clone --depth 1 "https://github.com{repo_user}/${repo_name}.git" "$tmp_dir"; then
+        rm -rf "$tmp_dir"
+        steel_fail "UPDATE ERROR" "Failed to fetch latest release from GitHub" "$tmp_dir" "steel update" "Check your internet connection and git installation."
+    fi
+    (cd "$tmp_dir" && makepkg -si)
+    local status=$?
+    rm -rf "$tmp_dir"
+    if [[ $status -eq 0 ]]; then
+        echo "SteelScript updated successfully!"
+    else
+        steel_fail "UPDATE ERROR" "Build or installation failed during update" "$tmp_dir" "makepkg -si" "Run makepkg -si manually inside a cloned repo to inspect errors."
+    fi
+}
+
 case "$CMD" in
     new)
         [[ -z "$SUBCMD" ]] && steel_fail "CLI ERROR" "Missing project name" "$PWD" "steel new" "Usage: steel new <project_name>"
@@ -222,6 +246,7 @@ case "$CMD" in
         "$PROJECT_DIR/$PROJ_NAME"
         ;;
     delete|del) delete_project "$SUBCMD" "$ARG3" ;;
+    update) update_steel ;;
     package|pkg) manage_packages ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") show_help ;;
