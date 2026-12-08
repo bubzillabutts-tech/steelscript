@@ -1,6 +1,6 @@
 #!/bin/bash
 APP_DIR="/usr/share/steel"
-HELPERS="$APP_DIR/helpers"
+HELPERS="$APP_DIR/.helpers"
 PKG_REGISTRY="$HOME/.local/share/steel/packages"
 
 CMD="$1"
