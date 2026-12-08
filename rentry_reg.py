@@ -84,19 +84,17 @@ def publish_item(prefix, name, code_path):
             os.unlink(cj.name)
 
 def get_item(name):
-    for prefix, tag in [("steelpkg-", "// STEEL_PKG: "), ("steelproj-", "// STEEL_PROJ: ")]:
-        st, body = fetch_page(prefix, name)
-        if st == 200 and f"{tag}{name}" in body:
-            idx = body.index(f"{tag}{name}")
-            content = body[idx:].strip().splitlines()
-            if len(content) >= 2 and content[1].strip().startswith("http"):
-                raw = subprocess.run(["curl", "-fsSL", "--max-time", "10", content[1].strip()], capture_output=True, text=True)
+    slug = to_slug(name)
+    for prefix in ("steelpkg-", "steelproj-"):
+        url = f"{BASE}/{prefix}{slug}"
+        res = subprocess.run(["curl", "-fsSL", "--max-time", "8", "-A", UA, url], capture_output=True, text=True)
+        if res.returncode == 0 and res.stdout:
+            m = re.search(r"https://files\.catbox\.moe/[A-Za-z0-9._-]+", res.stdout)
+            if m:
+                raw = subprocess.run(["curl", "-fsSL", "--max-time", "10", m.group(0)], capture_output=True, text=True)
                 if raw.returncode == 0 and raw.stdout.strip():
                     print(raw.stdout, end="")
                     sys.exit(0)
-            else:
-                print(body[idx:], end="")
-                sys.exit(0)
     sys.exit(1)
 
 if __name__ == "__main__":
