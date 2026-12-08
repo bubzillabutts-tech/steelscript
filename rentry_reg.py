@@ -4,7 +4,11 @@ import sys, os, re, html, json, tempfile, subprocess
 BASE = "https://" + "rentry.co"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-def fetch_page(prefix, slug):
+def to_slug(name):
+    return name.replace("_", "-").lower()
+
+def fetch_page(prefix, name):
+    slug = to_slug(name)
     url = f"{BASE}/{prefix}{slug}"
     res = subprocess.run(
         ["curl", "-sS", "-L", "-w", "\n%{http_code}", "-A", UA, url],
@@ -26,9 +30,10 @@ def fetch_page(prefix, slug):
     return 200, txt
 
 def publish_item(prefix, name, code_path):
+    slug = to_slug(name)
     st, _ = fetch_page(prefix, name)
     if st == 200:
-        sys.stderr.write(f"'{name}' already exists at {BASE}/{prefix}{name}!\n")
+        sys.stderr.write(f"'{name}' already exists at {BASE}/{prefix}{slug}!\n")
         sys.exit(4)
     tag = "// STEEL_PROJ: " if prefix == "steelproj-" else "// STEEL_PKG: "
     code = open(code_path, "r", encoding="utf-8").read()
@@ -45,20 +50,20 @@ def publish_item(prefix, name, code_path):
                 csrf = line.strip().split("\t")[-1]
         res = subprocess.run(
             [
-                "curl", "-fsSL", "-A", UA, "-b", cj.name, "-c", cj.name,
+                "curl", "-sS", "-L", "-A", UA, "-b", cj.name, "-c", cj.name,
                 "-H", f"Referer: {BASE}/",
                 "--data-urlencode", f"csrfmiddlewaretoken={csrf}",
-                "--data-urlencode", f"url={prefix}{name}",
+                "--data-urlencode", f"url={prefix}{slug}",
                 "--data-urlencode", f"text={code}",
                 BASE + "/api/new"
             ],
-            capture_output=True, text=True, timeout=12, check=True
+            capture_output=True, text=True, timeout=12
         )
         data = json.loads(res.stdout)
         if str(data.get("status")) != "200":
             sys.stderr.write(str(data) + "\n")
             sys.exit(3)
-        print(f"{prefix}{name}", data.get("edit_code", ""), f"{BASE}/{prefix}{name}")
+        print(f"{prefix}{slug}", data.get("edit_code", ""), f"{BASE}/{prefix}{slug}")
     finally:
         if os.path.exists(cj.name):
             os.unlink(cj.name)
