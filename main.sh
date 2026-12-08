@@ -11,7 +11,7 @@ ARG4="$4"
 
 steel_fail() {
     mkdir -p "$HOME/.local/share/steel"
-    printf "[%s] [v4.0.5] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
+    printf "[%s] [v4.0.6] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
     local stage="$1" what="$2" file="$3" thing="$4" how="$5"
     local now="$(date '+%Y-%m-%d %H:%M:%S')"
     printf '\n============================================================\n[STEEL %s] %s\n  WHAT : %s\n  FILE : %s\n  THING: %s\n  HOW  : %s\n============================================================\n' "$stage" "$now" "$what" "$file" "$thing" "$how" >&2
@@ -20,7 +20,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v4.0.5 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v4.0.6 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -144,7 +144,7 @@ get_project_cmd() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v4.0.5 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v4.0.6 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -402,7 +402,7 @@ manage_packages() {
 }
 
 update_steel() {
-    local repo_url="https://github.com"
+    local repo_url="https://github.com/bubzillabutts-tech/steelscript.git"
     local local_ver
     local_ver="$(steel version 2>/dev/null | sed -E 's/.*v//; s/[[:space:]]//g')"
     local remote_ver
@@ -541,7 +541,7 @@ FUNCTIONS:
   $base_name.${base_name}_hello()    Prints a greeting from $base_name
 ======================================================================
 
---- v4.0.5 DATA STRUCTURES & PATTERN MATCHING ---
+--- v4.0.6 DATA STRUCTURES & PATTERN MATCHING ---
   struct Player { x: float, y: float, hp: int }
   var p: Player = Player { x: 100.0, y: 200.0, hp: 100 }
   p.x = p.x + 5.0
@@ -576,11 +576,11 @@ HLP
     package|pkg) manage_packages ;;
     get) get_project_cmd ;;
     logs) logs_cmd ;;
-    version|--version|-v) echo "SteelScript v4.0.5" ;;
+    version|--version|-v) echo "SteelScript v4.0.6" ;;
     update) update_steel ;;
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 4.0.5" ;;
+    --version|-v) echo "steel 4.0.6" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
