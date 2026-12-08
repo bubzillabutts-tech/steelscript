@@ -17,7 +17,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v3.0.0 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v3.1.0 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -37,15 +37,47 @@ show_help() {
     printf '  steel package get <name|url> [name]    Download a library from the registry or any URL into your project\n'
     printf '  steel package publish <file.st> [name] Upload a .st library anonymously (no account needed)\n\n'
     printf 'INFO & HELP COMMANDS:\n'
-    printf '  steel help | --help | -h               Show this CLI command reference\n'
+    printf '  steel help [package]                   Show CLI reference, or show docs for a specific Steel package\n'
     printf '  steel helpcode                         Show all Steel (.st) language syntax & built-in functions\n'
     printf '  steel --version | -v                   Display the installed Steel version\n'
     printf '======================================================================\n'
 }
 
+
+show_package_help() {
+    local pkg="${1%-package}"
+    mkdir -p "$PKG_REGISTRY"
+    local help_file=""
+    if [[ -f "$PKG_REGISTRY/${pkg}.help" ]]; then
+        help_file="$PKG_REGISTRY/${pkg}.help"
+    elif [[ -f "$PWD/${pkg}-package/files/help" ]]; then
+        help_file="$PWD/${pkg}-package/files/help"
+    elif [[ -f "$PWD/${pkg}/files/help" ]]; then
+        help_file="$PWD/${pkg}/files/help"
+    elif [[ -f "$PWD/files/help" ]]; then
+        help_file="$PWD/files/help"
+    else
+        local reg_raw="https://" "https://githubusercontent.com"
+        if curl -fsSL "$reg_raw/${pkg}.help" -o "$PKG_REGISTRY/${pkg}.help" 2>/dev/null && [[ -s "$PKG_REGISTRY/${pkg}.help" ]]; then
+            help_file="$PKG_REGISTRY/${pkg}.help"
+        else
+            rm -f "$PKG_REGISTRY/${pkg}.help"
+        fi
+    fi
+
+    if [[ -n "$help_file" ]]; then
+        cat "$help_file"
+    elif [[ -f "$PKG_REGISTRY/${pkg}.st" ]]; then
+        printf "======================================================================\n  PACKAGE: %s (no files/help provided)\n======================================================================\n" "$pkg"
+        grep -E "^(//|func )" "$PKG_REGISTRY/${pkg}.st"
+    else
+        steel_fail "PACKAGE ERROR" "No help found for package '$pkg'" "$PKG_REGISTRY" "$pkg" "Install the package first or add a 'files/help' file inside ${pkg}-package/."
+    fi
+}
+
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v3.0.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v3.1.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -202,7 +234,11 @@ manage_packages() {
             [[ -z "$ARG3" || -z "$ARG4" ]] && steel_fail "CLI ERROR" "Missing arguments" "$PWD" "steel package make" "Usage: steel package make <file.st> <name>"
             [[ ! -f "$ARG3" ]] && steel_fail "FILE ERROR" "Source .st file not found" "$(realpath -m "$ARG3")" "$ARG3" "Verify the file exists."
             [[ ! "$ARG4" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name" "$ARG3" "$ARG4" "Use only letters, numbers, '-' or '_'."
-            cp "$ARG3" "$PKG_REGISTRY/${ARG4}.st" && echo "Published package '$ARG4' from $ARG3!"
+            cp "$ARG3" "$PKG_REGISTRY/${ARG4}.st"
+            if [[ -f "$(dirname "$ARG3")/help" ]]; then
+                cp "$(dirname "$ARG3")/help" "$PKG_REGISTRY/${ARG4}.help"
+            fi
+            echo "Published package '$ARG4' from $ARG3!"
             ;;
         install)
             [[ -z "$ARG3" ]] && steel_fail "CLI ERROR" "Missing package name" "$PWD" "steel package install" "Usage: steel package install <name>"
@@ -257,6 +293,10 @@ manage_packages() {
                 else
                     steel_fail "PACKAGE ERROR" "Failed to download package '$pkg_name'" "$pkg_url" "$pkg_name" "Verify the package name or URL is valid."
                 fi
+            fi
+            if [[ ! "$ARG3" =~ ^https?:// ]]; then
+                local help_url="https://" "https://githubusercontent.com{pkg_name}.help"
+                curl -fsSL "$help_url" -o "$PKG_REGISTRY/${pkg_name}.help" 2>/dev/null || rm -f "$PKG_REGISTRY/${pkg_name}.help"
             fi
             echo "Saved '$pkg_name' to global registry ($dest)!"
             if [[ -f "$PWD/.conf" ]]; then
@@ -398,6 +438,20 @@ case "$CMD" in
         printf '[PACKAGES]\n\n[END]\n[NAME]\n"%s"\n[END]\n[VERSION]\n1.0.0\n[END]\n' "$pkg_dir" > "$pkg_dir/.conf"
         printf '[TYPE]\ntype=Steel+Package\n[END]\n' > "$pkg_dir/.footprint"
         printf '// Steel Package: %s\n// Publish online anytime with: steel publish %s\n\nfunc %s_hello() = {\n    say("Hello from package %s!")\n}\n' "$pkg_dir" "$pkg_dir" "$base_name" "$base_name" > "$pkg_dir/files/main.st"
+        cat <<HLP > "$pkg_dir/files/help"
+======================================================================
+  STEEL PACKAGE: $base_name ($pkg_dir)
+======================================================================
+DESCRIPTION:
+  Reusable Steel library package.
+
+INSTALL:
+  steel package get $base_name
+
+FUNCTIONS:
+  $base_name.${base_name}_hello()    Prints a greeting from $base_name
+======================================================================
+HLP
         echo "Created Steel package '$pkg_dir' (type=Steel+Package)!"
         echo "Edit $pkg_dir/files/main.st and run: steel publish $pkg_dir"
         ;;
@@ -414,7 +468,7 @@ case "$CMD" in
     package|pkg) manage_packages ;;
     update) update_steel ;;
     helpcode) show_helpcode ;;
-    help|--help|-h|"") show_help ;;
-    --version|-v) echo "steel 3.0.0" ;;
+    help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
+    --version|-v) echo "steel 3.1.0" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
