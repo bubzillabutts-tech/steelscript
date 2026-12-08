@@ -208,21 +208,10 @@ for line_num, raw in enumerate(lines, 1):
         continue
 
     if line.startswith("func "):
-        m_arrow = re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=\s*([^{].*[^}])$', line)
         m_fn = re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=?\s*\{$', line)
+        m_arrow = None if line.endswith("{") else re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=\s*(.+)$', line)
         if not m_arrow and not m_fn:
             report_error("Invalid function declaration", line_num, line, "Use: func name(arg: type) -> type = { ... }")
-        if m_arrow:
-            fname, params, ret, expr = m_arrow.groups()
-            c_ret = map_type(ret or "long", line_num, line)
-            c_params = []
-            if params.strip():
-                for p in params.split(","):
-                    if ":" not in p: report_error("Missing parameter type", line_num, line, f"Add a type to '{p.strip()}', e.g., '{p.strip()}: int'.")
-                    pname, ptype = [x.strip() for x in p.split(":", 1)]
-                    ct = map_type(ptype, line_num, line); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
-            c_lines.append(f'{c_ret} {fname}({", ".join(c_params)}) {{ __steel_current_func = "{fname}"; return {rewrite_builtins(expr)}; }}')
-            continue
         if m_fn:
             fname, params, ret = m_fn.groups()
             if fname == "main": has_main = True
@@ -238,6 +227,17 @@ for line_num, raw in enumerate(lines, 1):
                 safe_disp = display_file.replace('"', '\\"')
                 c_lines.append(f'    __steel_init("{safe_disp}");')
             c_lines.append(f'    __steel_current_func = "{fname}";')
+            continue
+        if m_arrow:
+            fname, params, ret, expr = m_arrow.groups()
+            c_ret = map_type(ret or "long", line_num, line)
+            c_params = []
+            if params.strip():
+                for p in params.split(","):
+                    if ":" not in p: report_error("Missing parameter type", line_num, line, f"Add a type to '{p.strip()}', e.g., '{p.strip()}: int'.")
+                    pname, ptype = [x.strip() for x in p.split(":", 1)]
+                    ct = map_type(ptype, line_num, line); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
+            c_lines.append(f'{c_ret} {fname}({", ".join(c_params)}) {{ __steel_current_func = "{fname}"; return {rewrite_builtins(expr)}; }}')
             continue
 
     if re.match(r'^(var|const)\b', line):
