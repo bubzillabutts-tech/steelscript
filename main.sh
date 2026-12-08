@@ -193,7 +193,7 @@ open(sys.argv[1], "w").writelines(out)' "$tmp_st"
     echo "Compiling $proj_name v$proj_ver..."
     if ! "$HELPERS/transpile" "$tmp_st" "$tmp_c" "$src_file"; then rm -f "$tmp_st" "$tmp_c"; exit 1; fi
     local gcc_err
-    if ! gcc_err="$(gcc -O2 "$tmp_c" -o "$out_bin" 2>&1)"; then
+    if ! gcc_err="$(gcc -O2 "$tmp_c" -lraylib -lm -lpthread -ldl -lrt -lX11 -o "$out_bin" 2>&1)"; then
         rm -f "$tmp_st" "$tmp_c"
         local first_err="$(echo "$gcc_err" | grep -m1 'error:' || echo "$gcc_err" | head -n 1)"
         steel_fail "COMPILER ERROR" "Backend type or symbol mismatch" "$src_file" "$first_err" "Check that all functions and variables exist and match their types."

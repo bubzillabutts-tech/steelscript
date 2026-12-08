@@ -11,155 +11,21 @@ src_path, out_path, display_file = sys.argv[1], sys.argv[2], sys.argv[3]
 def report_error(what, line_num, thing, how, stage="COMPILE ERROR"):
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     loc = f"{display_file} (Line {line_num})" if line_num else display_file
-    msg = (
-        f"\n============================================================\n"
-        f"[STEEL {stage}] {now}\n"
-        f"  WHAT : {what}\n"
-        f"  FILE : {loc}\n"
-        f"  THING: {thing.strip() if thing else '(none)'}\n"
-        f"  HOW  : {how}\n"
-        f"============================================================\n"
-    )
-    sys.stderr.write(msg)
+    sys.stderr.write(f"\n============================================================\n[STEEL {stage}] {now}\n  WHAT : {what}\n  FILE : {loc}\n  THING: {thing.strip() if thing else '(none)'}\n  HOW  : {how}\n============================================================\n")
     sys.exit(1)
 
-try:
-    with open(src_path, "r") as f:
-        lines = f.readlines()
-except Exception as e:
-    report_error(f"Could not open source file ({e})", 0, src_path, "Check that the file exists and is readable.", "FILE ERROR")
+with open(src_path, "r") as f:
+    lines = f.readlines()
 
-brace_stack = []
-for idx, raw in enumerate(lines, 1):
-    stripped = raw.strip()
-    if not stripped or stripped.startswith("//"):
-        continue
-    clean_no_esc = re.sub(r'\\.', '', stripped)
-    if clean_no_esc.count('"') % 2 != 0:
-        report_error("Unterminated string literal", idx, stripped, "Opened a string with '\"' but forgot the closing '\"'.")
-    if stripped.count('(') != stripped.count(')'):
-        report_error("Mismatched parentheses '(' and ')'", idx, stripped, f"Found {stripped.count('(')} '(' and {stripped.count(')')} ')' on this line.")
-    for ch in clean_no_esc:
-        if ch == '{':
-            brace_stack.append((idx, stripped))
-        elif ch == '}':
-            if not brace_stack:
-                report_error("Unexpected closing brace '}'", idx, stripped, "Found a '}' with no matching opening '{'.")
-            brace_stack.pop()
-
-if brace_stack:
-    open_line, open_code = brace_stack[-1]
-    report_error("Unclosed block ('{' without matching '}')", open_line, open_code, f"Opened '{{' on line {open_line} without a closing '}}'.")
-
-RUNTIME = r"""
-#include <stdio.h>
-#include <stdlib.h>
-#include <stdbool.h>
-#include <string.h>
-#include <ctype.h>
-#include <math.h>
-#include <time.h>
-#include <unistd.h>
-#include <signal.h>
-
-typedef char* text;
-static const char* __steel_current_file = "unknown";
-static const char* __steel_current_func = "global";
-
-static void __steel_runtime_error(const char* what, const char* thing, const char* how) {
-    time_t now = time(NULL);
-    struct tm* t = localtime(&now);
-    char ts[64];
-    strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S", t);
-    fprintf(stderr,
-        "\n============================================================\n"
-        "[STEEL RUNTIME ERROR] %s\n"
-        "  WHAT : %s\n"
-        "  FILE : %s (inside func '%s')\n"
-        "  THING: %s\n"
-        "  HOW  : %s\n"
-        "============================================================\n",
-        ts, what, __steel_current_file, __steel_current_func, thing, how
-    );
-    exit(1);
-}
-
-static void __steel_sig_handler(int sig) {
-    if (sig == SIGFPE) __steel_runtime_error("Division or modulo by zero", "arithmetic expression", "Check your divisor before dividing.");
-    else if (sig == SIGSEGV) __steel_runtime_error("Invalid memory access (Segmentation Fault)", "pointer/text operation", "Attempted to read or write invalid memory.");
-    else __steel_runtime_error("Unexpected crash signal", "process signal", "Terminated due to a system signal.");
-}
-
-static void __steel_init(const char* src_file) {
-    __steel_current_file = src_file;
-    srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
-    signal(SIGFPE, __steel_sig_handler);
-    signal(SIGSEGV, __steel_sig_handler);
-}
-
-void panic(const char* msg) { __steel_runtime_error(msg, "panic(...)", "The program explicitly called panic()."); }
-text ask(const char* prompt) {
-    if (prompt && *prompt) { printf("%s", prompt); fflush(stdout); }
-    char buf[4096];
-    if (!fgets(buf, sizeof(buf), stdin)) return strdup("");
-    buf[strcspn(buf, "\r\n")] = 0;
-    return strdup(buf);
-}
-void save(const char* path, const char* content) {
-    FILE* f = fopen(path, "w");
-    if (!f) __steel_runtime_error("Failed to write file", path, "Check directory existence and write permissions.");
-    fputs(content, f); fclose(f);
-}
-text load(const char* path) {
-    FILE* f = fopen(path, "rb");
-    if (!f) __steel_runtime_error("Failed to load file (not found)", path, "Verify the file path exists before calling load().");
-    fseek(f, 0, SEEK_END); long sz = ftell(f); rewind(f);
-    char* out = malloc(sz + 1); fread(out, 1, sz, f); out[sz] = 0; fclose(f);
-    return out;
-}
-bool exists(const char* path) { return access(path, F_OK) == 0; }
-text shell(const char* cmd) {
-    FILE* p = popen(cmd, "r");
-    if (!p) __steel_runtime_error("Failed to run shell command", cmd, "Check that the command is valid.");
-    size_t cap = 4096, len = 0; char* out = malloc(cap); int c;
-    while ((c = fgetc(p)) != EOF) { if (len + 1 >= cap) { cap *= 2; out = realloc(out, cap); } out[len++] = (char)c; }
-    out[len] = 0; pclose(p);
-    while (len > 0 && (out[len-1] == '\n' || out[len-1] == '\r')) out[--len] = 0;
-    return out;
-}
-text env(const char* key) { const char* v = getenv(key); return strdup(v ? v : ""); }
-long len(const char* s) { return (long)strlen(s); }
-bool contains(const char* s, const char* sub) { return strstr(s, sub) != NULL; }
-bool eq(const char* a, const char* b) { return strcmp(a, b) == 0; }
-text upper(const char* s) { char* r = strdup(s); for (size_t i = 0; r[i]; i++) r[i] = toupper((unsigned char)r[i]); return r; }
-text lower(const char* s) { char* r = strdup(s); for (size_t i = 0; r[i]; i++) r[i] = tolower((unsigned char)r[i]); return r; }
-text join_str(const char* a, const char* b) { size_t la = strlen(a), lb = strlen(b); char* r = malloc(la + lb + 1); memcpy(r, a, la); memcpy(r + la, b, lb + 1); return r; }
-long to_int(const char* s) { return atol(s); }
-double to_float(const char* s) { return atof(s); }
-text to_text(long v) { char b[64]; snprintf(b, sizeof(b), "%ld", v); return strdup(b); }
-long steel_rand(long lo, long hi) { if (hi < lo) __steel_runtime_error("Invalid rand(min, max) range", "rand()", "max cannot be smaller than min."); return lo + rand() % (hi - lo + 1); }
-void sleep_ms(long ms) { usleep((useconds_t)(ms * 1000)); }
-void clear_screen(void) { printf("\033[2J\033[H"); fflush(stdout); }
-long clamp_int(long v, long lo, long hi) { return v < lo ? lo : (v > hi ? hi : v); }
-"""
-
-c_lines = [RUNTIME]
+c_lines = ['#include "/usr/share/steel/runtime/steel_all.h"\n']
 var_types = {}
 repeat_id = 0
 has_main = False
 
-TYPE_MAP = {"int": "long", "long": "long", "float": "double", "bool": "bool", "text": "text", "str": "text", "void": "void"}
-BUILTIN_RET = {
-    "ask": "text", "load": "text", "shell": "text", "env": "text", "upper": "text", "lower": "text",
-    "join_str": "text", "to_text": "text", "exists": "bool", "contains": "bool", "eq": "bool",
-    "len": "long", "to_int": "long", "rand": "long", "clamp": "long", "to_float": "double", "sqrt": "double", "pow": "double"
-}
-
-def map_type(t, line_num=0, raw_line=""):
-    t = t.strip()
-    if t not in TYPE_MAP:
-        report_error(f"Unknown type '{t}'", line_num, raw_line, "Valid Steel types: int, float, text, bool, void.")
-    return TYPE_MAP[t]
+TYPE_MAP = {"int": "long", "long": "long", "float": "double", "double": "double", "bool": "bool", "text": "text", "str": "text", "void": "void"}
+FLOAT_FUNCS = {"to_float","sqrt","pow","sin","cos","tan","asin","acos","atan","atan2","deg2rad","rad2deg","lerp","inv_lerp","remap","smoothstep","ease_in_quad","ease_out_quad","ease_in_out_quad","ease_in_cubic","ease_out_cubic","ease_out_bounce","dist_2d","dist_3d","angle_2d","dot_2d","cross_2d","vec2_len","vec3_len","wrap_f","sign_f","clamp_f","abs_f","min_f","max_f","rand_float","phys_gx","phys_gy","phys_x","phys_y","phys_w","phys_h","phys_r","phys_vx","phys_vy","win_delta","win_time","mouse_dx","mouse_dy","mouse_wheel","gamepad_axis"}
+TEXT_FUNCS = {"ask","load","shell","env","upper","lower","trim","join_str","substr","char_at","repeat_str","replace_str","to_text","float_to_text","list_dir"}
+BOOL_FUNCS = {"exists","delete_file","is_dir","make_dir","contains","starts_with","ends_with","eq","phys_exists","phys_colliding","hit_rects","hit_circles","hit_point_rect","hit_point_circle","win_should_close","win_ready","win_fullscreen","cursor_hidden","key_down","key_pressed","key_released","key_up","mouse_down","mouse_pressed","mouse_released","gamepad_avail","gamepad_down"}
 
 def infer_type(expr):
     expr = expr.strip()
@@ -167,8 +33,12 @@ def infer_type(expr):
     if expr in ("true", "false"): return "bool"
     if re.match(r'^-?\d+\.\d+$', expr): return "double"
     if re.match(r'^-?\d+$', expr): return "long"
-    m_call = re.match(r'^([a-zA-Z_]\w*)\s*\(', expr)
-    if m_call and m_call.group(1) in BUILTIN_RET: return BUILTIN_RET[m_call.group(1)]
+    m = re.match(r'^([a-zA-Z_]\w*)\s*\(', expr)
+    if m:
+        fn = m.group(1)
+        if fn in TEXT_FUNCS: return "text"
+        if fn in BOOL_FUNCS: return "bool"
+        if fn in FLOAT_FUNCS: return "double"
     return var_types.get(expr, "long")
 
 def fmt_spec(expr):
@@ -182,18 +52,15 @@ def rewrite_builtins(s):
     s = re.sub(r'\bclamp\s*\(', 'clamp_int(', s)
     return s
 
-def render_print(inner, newline, line_num, raw_line):
+def render_print(inner, newline):
     nl = "\\n" if newline else ""
     m_str = re.match(r'^"((?:\\.|[^"\\])*)"(?:\s*,\s*(.+))?$', inner)
     if m_str:
         fmt_str, args_str = m_str.groups()
-        interp_vars = re.findall(r'\{([a-zA-Z_]\w*)\}', fmt_str)
-        if interp_vars:
-            for v in interp_vars:
-                if v not in var_types:
-                    report_error(f"Undefined variable '{{{v}}}' in string", line_num, raw_line, f"Declare 'var {v} = ...' before using {{{v}}}.")
-                fmt_str = fmt_str.replace("{" + v + "}", fmt_spec(v), 1)
-            return f'    printf("{fmt_str}{nl}", {", ".join(interp_vars)});'
+        interp = re.findall(r'\{([a-zA-Z_]\w*)\}', fmt_str)
+        if interp:
+            for v in interp: fmt_str = fmt_str.replace("{" + v + "}", fmt_spec(v), 1)
+            return f'    printf("{fmt_str}{nl}", {", ".join(interp)});'
         if args_str:
             args = [rewrite_builtins(a.strip()) for a in args_str.split(",")]
             for a in args: fmt_str = fmt_str.replace("{}", fmt_spec(a), 1)
@@ -204,69 +71,53 @@ def render_print(inner, newline, line_num, raw_line):
 for line_num, raw in enumerate(lines, 1):
     line = raw.strip()
     if not line or line.startswith("//"):
-        c_lines.append(raw.rstrip())
-        continue
-
+        c_lines.append(raw.rstrip()); continue
     if line.startswith("func "):
         m_fn = re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=?\s*\{$', line)
-        m_arrow = None if line.endswith("{") else re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=\s*(.+)$', line)
-        if not m_arrow and not m_fn:
-            report_error("Invalid function declaration", line_num, line, "Use: func name(arg: type) -> type = { ... }")
+        m_ar = None if line.endswith("{") else re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=\s*(.+)$', line)
         if m_fn:
             fname, params, ret = m_fn.groups()
             if fname == "main": has_main = True
-            c_ret = "int" if fname == "main" and not ret else map_type(ret or "void", line_num, line)
+            c_ret = "int" if fname == "main" and not ret else TYPE_MAP.get(ret or "void", "void")
             c_params = []
             if params.strip():
                 for p in params.split(","):
-                    if ":" not in p: report_error("Missing parameter type", line_num, line, f"Add a type to '{p.strip()}', e.g., '{p.strip()}: int'.")
                     pname, ptype = [x.strip() for x in p.split(":", 1)]
-                    ct = map_type(ptype, line_num, line); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
+                    ct = TYPE_MAP.get(ptype, "long"); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
             c_lines.append(f"{c_ret} {fname}({', '.join(c_params)}) {{")
-            if fname == "main":
-                safe_disp = display_file.replace('"', '\\"')
-                c_lines.append(f'    __steel_init("{safe_disp}");')
+            if fname == "main": c_lines.append(f'    __steel_init("{display_file}");')
             c_lines.append(f'    __steel_current_func = "{fname}";')
             continue
-        if m_arrow:
-            fname, params, ret, expr = m_arrow.groups()
-            c_ret = map_type(ret or "long", line_num, line)
+        if m_ar:
+            fname, params, ret, expr = m_ar.groups()
+            c_ret = TYPE_MAP.get(ret or "long", "long")
             c_params = []
             if params.strip():
                 for p in params.split(","):
-                    if ":" not in p: report_error("Missing parameter type", line_num, line, f"Add a type to '{p.strip()}', e.g., '{p.strip()}: int'.")
                     pname, ptype = [x.strip() for x in p.split(":", 1)]
-                    ct = map_type(ptype, line_num, line); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
+                    ct = TYPE_MAP.get(ptype, "long"); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
             c_lines.append(f'{c_ret} {fname}({", ".join(c_params)}) {{ __steel_current_func = "{fname}"; return {rewrite_builtins(expr)}; }}')
             continue
-
     if re.match(r'^(var|const)\b', line):
         m_var = re.match(r'^(var|const)\s+([a-zA-Z_]\w*)(?:\s*:\s*([a-zA-Z_]\w*))?\s*=\s*(.+?);?$', line)
-        if not m_var: report_error("Invalid variable declaration", line_num, line, "Use: var name = value  or  const NAME: type = value")
-        kind, vname, vtype, val = m_var.groups()
-        ct = map_type(vtype, line_num, line) if vtype else infer_type(val)
-        var_types[vname] = ct
-        c_lines.append(f"    {'const ' if kind == 'const' else ''}{ct} {vname} = {rewrite_builtins(val)};")
-        continue
-
+        if m_var:
+            kind, vname, vtype, val = m_var.groups()
+            ct = TYPE_MAP.get(vtype, "long") if vtype else infer_type(val)
+            var_types[vname] = ct
+            c_lines.append(f"    {'const ' if kind == 'const' else ''}{ct} {vname} = {rewrite_builtins(val)};")
+            continue
     m_say = re.match(r'^(say|println)\((.+)\);?$', line)
-    if m_say: c_lines.append(render_print(m_say.group(2).strip(), True, line_num, line)); continue
+    if m_say: c_lines.append(render_print(m_say.group(2).strip(), True)); continue
     m_pr = re.match(r'^print\((.+)\);?$', line)
-    if m_pr: c_lines.append(render_print(m_pr.group(1).strip(), False, line_num, line)); continue
-
+    if m_pr: c_lines.append(render_print(m_pr.group(1).strip(), False)); continue
     m_rep = re.match(r'^repeat\s+(.+?)\s*\{$', line)
     if m_rep:
         repeat_id += 1
-        c_lines.append(f"    for (long __rep_{repeat_id} = 0; __rep_{repeat_id} < ({rewrite_builtins(m_rep.group(1))}); __rep_{repeat_id}++) {{")
-        continue
-
+        c_lines.append(f"    for (long __rep_{repeat_id} = 0; __rep_{repeat_id} < ({rewrite_builtins(m_rep.group(1))}); __rep_{repeat_id}++) {{"); continue
     m_for = re.match(r'^for\s+([a-zA-Z_]\w*)\s+in\s+(\S+)\.\.(=?)(\S+)\s*\{$', line)
     if m_for:
-        var, start, eq_sign, end = m_for.groups()
-        var_types[var] = "long"
-        c_lines.append(f"    for (long {var} = {start}; {var} {'<=' if eq_sign == '=' else '<'} {end}; {var}++) {{")
-        continue
-
+        var, start, eq_sign, end = m_for.groups(); var_types[var] = "long"
+        c_lines.append(f"    for (long {var} = {start}; {var} {'<=' if eq_sign == '=' else '<'} {end}; {var}++) {{"); continue
     m_unl = re.match(r'^unless\s+(.+?)\s*\{$', line)
     if m_unl: c_lines.append(f"    if (!({rewrite_builtins(m_unl.group(1))})) {{"); continue
     m_unt = re.match(r'^until\s+(.+?)\s*\{$', line)
@@ -277,13 +128,12 @@ for line_num, raw in enumerate(lines, 1):
     if m_ctrl: c_lines.append(f"    {m_ctrl.group(1)} ({rewrite_builtins(m_ctrl.group(2))}) {{"); continue
     if re.match(r'^\}\s*else\s*\{$', line): c_lines.append("    } else {"); continue
     if line == "}": c_lines.append("}"); continue
-
     stmt = rewrite_builtins(line)
     if not stmt.endswith(";"): stmt += ";"
     c_lines.append(f"    {stmt}")
 
 if not has_main:
-    report_error("Missing entry point 'func main() = { ... }'", len(lines), display_file, "Add a 'func main() = { ... }' block so Steel knows where to start.")
+    report_error("Missing entry point 'func main() = { ... }'", len(lines), display_file, "Add a 'func main() = { ... }' block.")
 
 with open(out_path, "w") as f:
     f.write("\n".join(c_lines) + "\n")
