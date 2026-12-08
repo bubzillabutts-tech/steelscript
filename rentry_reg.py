@@ -21,7 +21,7 @@ def fetch_page(prefix, name):
     st = int(code.strip() or 0)
     if st != 200:
         return st, ""
-    m = re.search(r'<div[^>]*class="[^"]*entry-text[^"]*"[^>]*>(.*?)</div>\s*</article>', body, re.DOTALL)
+    m = re.search(r"https://files\.catbox\.moe/[A-Za-z0-9._-]+", res.stdout)
     if not m:
         m = re.search(r'<article[^>]*>(.*?)</article>', body, re.DOTALL)
     if not m:
@@ -87,11 +87,11 @@ def get_item(name):
     slug = to_slug(name)
     for prefix in ("steelpkg-", "steelproj-"):
         url = f"{BASE}/{prefix}{slug}"
-        res = subprocess.run(["curl", "-fsSL", "--max-time", "8", "-A", UA, url], capture_output=True, text=True)
+        res = subprocess.run(["curl", "-fsSL", "--max-time", "8", "-A", UA, url], capture_output=True, text=True, errors="replace")
         if res.returncode == 0 and res.stdout:
             m = re.search(r"https://files\.catbox\.moe/[A-Za-z0-9._-]+", res.stdout)
             if m:
-                raw = subprocess.run(["curl", "-fsSL", "--max-time", "10", m.group(0)], capture_output=True, text=True)
+                raw = subprocess.run(["curl", "-fsSL", "--max-time", "10", m.group(0)], capture_output=True, text=True, errors="replace")
                 if raw.returncode == 0 and raw.stdout.strip():
                     print(raw.stdout, end="")
                     sys.exit(0)
