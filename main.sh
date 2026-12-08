@@ -17,7 +17,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v2.5.2 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v3.0.0 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -45,7 +45,7 @@ show_help() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v2.5.2 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v3.0.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -415,6 +415,6 @@ case "$CMD" in
     update) update_steel ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") show_help ;;
-    --version|-v) echo "steel 2.5.2" ;;
+    --version|-v) echo "steel 3.0.0" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
