@@ -59,7 +59,10 @@ def publish_item(prefix, name, code_path):
             ],
             capture_output=True, text=True, timeout=12
         )
-        data = json.loads(res.stdout)
+        try:
+            data = json.loads(res.stdout)
+        except Exception:
+            sys.exit(3)
         if str(data.get("status")) != "200":
             sys.stderr.write(str(data) + "\n")
             sys.exit(3)
