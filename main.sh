@@ -17,7 +17,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v2.5.0 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v2.5.1 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -45,7 +45,7 @@ show_help() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v2.5.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v2.5.1 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -161,13 +161,13 @@ publish_target() {
     echo "Publishing Steel $kind_label '$pub_name' online (no account required)..."
     local share_url="" del_code=""
     local np_json
-    np_json="$(curl -fsSL --data-binary @"$upload_file" -H "Content-Type: text/plain" -H "NP-Expiry: never" https://nullpaste.org 2>/dev/null)"
+    np_json="$(curl -fsSL --data-binary @"$upload_file" -H "Content-Type: text/plain" -H "NP-Expiry: never" https://nullpaste.org/api/v1/pastes 2>/dev/null)"
     if [[ -n "$np_json" ]]; then
-        read -r share_url del_code < <(printf "%s" "$np_json" | python3 -c "import sys,json; d=json.load(sys.stdin); u=d.get('rawUrl') or d.get('raw_url') or (('https://nullpaste.org(d['id'])) if 'id' in d else ''); c=d.get('deleteCode') or d.get('delete_code') or ''; print(u, c)" 2>/dev/null)
+        read -r share_url del_code < <(printf "%s" "$np_json" | python3 -c "import sys,json; d=json.load(sys.stdin); u=d.get('rawUrl') or d.get('raw_url') or (('https://nullpaste.org/api/v1/pastes'id'])) if 'id' in d else ''); c=d.get('deleteCode') or d.get('delete_code') or ''; print(u, c)" 2>/dev/null)
     fi
     if [[ ! "$share_url" =~ ^https?:// ]]; then
         local dp_url
-        dp_url="$(curl -fsSL -F "content=<-" -F "format=url" -F "expiry_days=365" https://dpaste.org < "$upload_file" 2>/dev/null | tr -d '\r\n')"
+        dp_url="$(curl -fsSL -F "content=<-" -F "format=url" -F "expiry_days=365" https://dpaste.org/api/ < "$upload_file" 2>/dev/null | tr -d '\r\n')"
         [[ "$dp_url" =~ ^https?:// ]] && share_url="${dp_url%/}/raw"
     fi
     [[ ! "$share_url" =~ ^https?:// ]] && steel_fail "NETWORK ERROR" "Anonymous upload failed on all hosts" "nullpaste.org / dpaste.org" "steel publish" "Check your internet connection."
@@ -395,6 +395,6 @@ case "$CMD" in
     update) update_steel ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") show_help ;;
-    --version|-v) echo "steel 2.5.0" ;;
+    --version|-v) echo "steel 2.5.1" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
