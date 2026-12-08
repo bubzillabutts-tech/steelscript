@@ -1,1 +1,3 @@
 math - Core math utilities (square, cube, factorial, gcd, is_prime)
+ui - Instant 2D HUD panels, health/progress bars, and clickable buttons
+httpsget - HTTP/HTTPS GET, POST, status checks, JSON lookup, and file downloads
