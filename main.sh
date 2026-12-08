@@ -10,6 +10,8 @@ ARG3="$3"
 ARG4="$4"
 
 steel_fail() {
+    mkdir -p "$HOME/.local/share/steel"
+    printf "[%s] [v4.0.0] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
     local stage="$1" what="$2" file="$3" thing="$4" how="$5"
     local now="$(date '+%Y-%m-%d %H:%M:%S')"
     printf '\n============================================================\n[STEEL %s] %s\n  WHAT : %s\n  FILE : %s\n  THING: %s\n  HOW  : %s\n============================================================\n' "$stage" "$now" "$what" "$file" "$thing" "$how" >&2
@@ -18,14 +20,16 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v3.2.5 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v4.0.0 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
     printf '  steel newpackage <name>                Create a new Steel package (<name>-package, type=Steel+Package)\n'
     printf '  steel build [dir]                      Compile files/main.st + [PACKAGES] into a native binary\n'
     printf '  steel run [dir]                        Build and immediately execute the compiled project binary\n'
-    printf '  steel publish <file.st|dir> [name]     Publish a Steel package or project online (no account)\n'
+    printf '  steel get <name>                       Clone & build a published project in seconds
+  steel logs [clear]                     View or clear the persistent Steel error log
+  steel publish <file.st|dir> [name]     Publish a Steel package or project online (no account)\n'
     printf '  steel delete <name> [--yes]            Safely delete a Steel project or package (.footprint check)\n'
     printf '  steel update                           Fetch and install the latest SteelScript release from GitHub\n\n'
     printf 'PACKAGE MANAGER COMMANDS:\n'
@@ -102,9 +106,44 @@ print(1 if datetime.date.today() == easter else 0)
     fi
 }
 
+
+logs_cmd() {
+    local log_file="$HOME/.local/share/steel/errors.log"
+    if [[ "$SUBCMD" == "clear" ]]; then
+        rm -f "$log_file"
+        echo "Cleared Steel error log ($log_file)."
+        return 0
+    fi
+    if [[ ! -f "$log_file" || ! -s "$log_file" ]]; then
+        echo "No errors logged yet! ($log_file is empty)"
+        return 0
+    fi
+    echo "======================================================================"
+    echo "  STEEL ERROR LOG ($log_file)"
+    echo "======================================================================"
+    tail -n 30 "$log_file"
+}
+
+get_project_cmd() {
+    local name="$SUBCMD"
+    [[ -z "$name" ]] && steel_fail "CLI ERROR" "Missing project name" "$PWD" "steel get" "Usage: steel get <project_name>"
+    name="${name%-package}"
+    [[ -e "$PWD/$name" ]] && steel_fail "FILE ERROR" "Folder '$name' already exists" "$PWD/$name" "$name" "Remove it first or run in another directory."
+    local tmp_st="$(mktemp /tmp/steel_get_XXXXXX.st)"
+    echo "Fetching '$name' from global registry..."
+    if ! python3 "$APP_DIR/rentry_reg.py" get "$name" > "$tmp_st" 2>/dev/null || [[ ! -s "$tmp_st" ]]; then
+        rm -f "$tmp_st"
+        steel_fail "NETWORK ERROR" "Project '$name' not found in global registry" "rentry.co" "$name" "Verify the published project name."
+    fi
+    new_project "$name"
+    mv "$tmp_st" "$PWD/$name/files/main.st"
+    echo "Cloned '$name' into ./$name/! Building now..."
+    build_project "$PWD/$name"
+}
+
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v3.2.5 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v4.0.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -491,6 +530,25 @@ INSTALL:
 FUNCTIONS:
   $base_name.${base_name}_hello()    Prints a greeting from $base_name
 ======================================================================
+
+--- v4.0.0 DATA STRUCTURES & PATTERN MATCHING ---
+  struct Player { x: float, y: float, hp: int }
+  var p: Player = Player { x: 100.0, y: 200.0, hp: 100 }
+  p.x = p.x + 5.0
+
+  var nums: [int] = [10, 20, 30]     (Also supports [float], [text], [bool])
+  list_push(nums, 40)                Append item to dynamic list
+  list_len(nums)                     Get current element count
+  list_get(nums, 0)                  Read element at index
+  list_set(nums, 1, 99)              Update element at index
+  list_pop(nums) / list_clear(nums)  Remove last item / clear all items
+  for n in nums { println(n) }       Iterate over list elements
+
+  match code {
+      200 => println("OK"),
+      404 => println("Not Found"),
+      _ => println("Other")
+  }
 HLP
         echo "Created Steel package '$pkg_dir' (type=Steel+Package)!"
         echo "Edit $pkg_dir/files/main.st and run: steel publish $pkg_dir"
@@ -506,10 +564,12 @@ HLP
     publish) publish_target "$SUBCMD" "$ARG3" ;;
     delete|del) delete_project "$SUBCMD" "$ARG3" ;;
     package|pkg) manage_packages ;;
+    get) get_project_cmd ;;
+    logs) logs_cmd ;;
     update) update_steel ;;
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 3.2.5" ;;
+    --version|-v) echo "steel 4.0.0" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
