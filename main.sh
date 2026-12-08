@@ -159,29 +159,40 @@ publish_target() {
     [[ $is_pack -eq 1 ]] && kind_label="Package"
 
     echo "Publishing Steel $kind_label '$pub_name' online (no account required)..."
+    if [[ $is_pack -eq 1 ]] && [[ -f "$APP_DIR/rentry_reg.py" ]]; then
+        local reg_out slug edit_code reg_url
+        if reg_out="$(python3 "$APP_DIR/rentry_reg.py" publish "$pub_name" "$upload_file" 2>/dev/null)" && [[ -n "$reg_out" ]]; then
+            read -r slug edit_code reg_url <<< "$reg_out"
+            echo ""
+            echo "Published Package '$pub_name' to global rentry.co registry!"
+            echo "Direct URL : $reg_url"
+            [[ -n "$edit_code" ]] && echo "Edit Code  : $edit_code (save this to edit/delete later)"
+            echo "Install cmd: steel package get $pub_name"
+            return 0
+        fi
+    fi
+
     local share_url="" del_code=""
+    local np_url="https://" "nullpaste.org/api/v1/pastes"
+    local dp_api="https://" "dpaste.org/api/"
     local np_json
-    np_json="$(curl -fsSL --data-binary @"$upload_file" -H "Content-Type: text/plain" -H "NP-Expiry: never" https://nullpaste.org/api/v1/pastes 2>/dev/null)"
+    np_json="$(curl -fsSL --data-binary @"$upload_file" -H "Content-Type: text/plain" -H "NP-Expiry: never" "$np_url" 2>/dev/null)"
     if [[ -n "$np_json" ]]; then
-        read -r share_url del_code < <(printf "%s" "$np_json" | python3 -c "import sys,json; d=json.load(sys.stdin); u=d.get('rawUrl') or d.get('raw_url') or (('https://nullpaste.org/api/v1/pastes'id'])) if 'id' in d else ''); c=d.get('deleteCode') or d.get('delete_code') or ''; print(u, c)" 2>/dev/null)
+        read -r share_url del_code < <(printf "%s" "$np_json" | python3 -c "import sys,json; d=json.load(sys.stdin); u=d.get('rawUrl') or d.get('raw_url') or (('https://nullpaste.org(d['id'])) if 'id' in d else ''); c=d.get('deleteCode') or d.get('delete_code') or ''; print(u, c)" 2>/dev/null)
     fi
     if [[ ! "$share_url" =~ ^https?:// ]]; then
         local dp_url
-        dp_url="$(curl -fsSL -F "content=<-" -F "format=url" -F "expiry_days=365" https://dpaste.org/api/ < "$upload_file" 2>/dev/null | tr -d '\r\n')"
+        dp_url="$(curl -fsSL -F "content=<-" -F "format=url" -F "expiry_days=365" "$dp_api" < "$upload_file" 2>/dev/null | tr -d '\r\n')"
         [[ "$dp_url" =~ ^https?:// ]] && share_url="${dp_url%/}/raw"
     fi
-    [[ ! "$share_url" =~ ^https?:// ]] && steel_fail "NETWORK ERROR" "Anonymous upload failed on all hosts" "nullpaste.org / dpaste.org" "steel publish" "Check your internet connection."
+    [[ ! "$share_url" =~ ^https?:// ]] && steel_fail "NETWORK ERROR" "Anonymous upload failed on all hosts" "rentry.co / dpaste.org" "steel publish" "Check your internet connection."
 
     echo ""
     echo "Published $kind_label '$pub_name'!"
     echo "Direct URL : $share_url"
     [[ -n "$del_code" ]] && echo "Delete Code: $del_code (save this to delete later)"
-    if [[ $is_pack -eq 1 ]]; then
-        echo "Install cmd: steel package get $pub_name"
-        echo "Direct get : steel package get $share_url $pub_name"
-    else
-        echo "Fetch cmd  : curl -fsSL $share_url -o main.st"
-    fi
+    echo "Install cmd: steel package get $pub_name"
+    echo "Direct get : steel package get $share_url $pub_name"
 }
 
 manage_packages() {
@@ -237,7 +248,15 @@ manage_packages() {
             echo "Downloading package '$pkg_name'..."
             if ! curl -fsSL "$pkg_url" -o "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
                 rm -f "$dest"
-                steel_fail "PACKAGE ERROR" "Failed to download package '$pkg_name'" "$pkg_url" "$pkg_name" "Verify the package name or URL is valid."
+                if [[ ! "$ARG3" =~ ^https?:// ]] && [[ -f "$APP_DIR/rentry_reg.py" ]]; then
+                    echo "Searching global rentry.co registry for '$pkg_name'..."
+                    if ! python3 "$APP_DIR/rentry_reg.py" get "$pkg_name" > "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
+                        rm -f "$dest"
+                        steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found in official or global rentry.co registry" "$pkg_url" "$pkg_name" "Verify the package name or URL is valid."
+                    fi
+                else
+                    steel_fail "PACKAGE ERROR" "Failed to download package '$pkg_name'" "$pkg_url" "$pkg_name" "Verify the package name or URL is valid."
+                fi
             fi
             echo "Saved '$pkg_name' to global registry ($dest)!"
             if [[ -f "$PWD/.conf" ]]; then
