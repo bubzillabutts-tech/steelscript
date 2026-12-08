@@ -1,0 +1,15 @@
+======================================================================
+  STEEL PACKAGE: math (math-package)
+======================================================================
+INSTALL:
+  steel package get math
+
+FUNCTIONS:
+  math.square(x: int) -> int               Returns x * x
+  math.cube(x: int) -> int                 Returns x * x * x
+  math.average(a: float, b: float) -> float Returns (a + b) / 2.0
+  math.percent(part: float, total: float)  Returns percentage (0..100)
+  math.factorial(n: int) -> int            Returns n!
+  math.gcd(a: int, b: int) -> int          Greatest common divisor
+  math.is_prime(n: int) -> bool            True if n is prime
+======================================================================

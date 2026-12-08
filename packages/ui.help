@@ -1,0 +1,12 @@
+======================================================================
+  STEEL PACKAGE: ui (ui-package)
+======================================================================
+INSTALL:
+  steel package get ui
+
+FUNCTIONS:
+  ui.panel(x, y, w, h, title)              Draw a titled HUD window panel
+  ui.bar(x, y, w, h, val, max, r, g, b)    Draw a health/progress bar
+  ui.button(x, y, w, h, label) -> bool     Draw a clickable button (returns true on click)
+  ui.label(x, y, size, txt)                Draw crisp drop-shadowed text
+======================================================================

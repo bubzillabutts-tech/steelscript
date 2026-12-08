@@ -1,0 +1,14 @@
+======================================================================
+  STEEL PACKAGE: httpsget (httpsget-package)
+======================================================================
+INSTALL:
+  steel package get httpsget
+
+FUNCTIONS:
+  httpsget.fetch(url: text) -> text        Perform an HTTP/HTTPS GET request
+  httpsget.status(url: text) -> int        Get HTTP status code (e.g. 200, 404)
+  httpsget.ok(url: text) -> bool           True if HTTP status is 2xx
+  httpsget.download(url, out_path) -> bool Download a file to disk
+  httpsget.post(url, json_body) -> text    Send an HTTP POST with JSON payload
+  httpsget.json_val(url, key) -> text      Fetch JSON and extract a top-level key
+======================================================================
