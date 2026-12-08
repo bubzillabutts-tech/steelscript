@@ -17,7 +17,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v2.3.0 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v2.5.0 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -45,7 +45,7 @@ show_help() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v2.3.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v2.5.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -370,9 +370,9 @@ case "$CMD" in
         ;;
     newpackage|newpkg)
         [[ -z "$SUBCMD" ]] && steel_fail "CLI ERROR" "Missing package name" "$PWD" "steel newpackage" "Usage: steel newpackage <package_name>"
-        local pkg_dir="$SUBCMD"
+        pkg_dir="$SUBCMD"
         [[ "$pkg_dir" != *-package ]] && pkg_dir="${pkg_dir}-package"
-        local base_name="${pkg_dir%-package}"
+        base_name="${pkg_dir%-package}"
         [[ ! "$base_name" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name" "$PWD" "$SUBCMD" "Use only letters, numbers, '-' or '_'."
         mkdir -p "$pkg_dir/files"
         printf '[PACKAGES]\n\n[END]\n[NAME]\n"%s"\n[END]\n[VERSION]\n1.0.0\n[END]\n' "$pkg_dir" > "$pkg_dir/.conf"
@@ -395,6 +395,6 @@ case "$CMD" in
     update) update_steel ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") show_help ;;
-    --version|-v) echo "steel 2.3.0" ;;
+    --version|-v) echo "steel 2.5.0" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
