@@ -18,7 +18,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v3.1.7 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v3.1.8 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -59,7 +59,7 @@ show_package_help() {
         help_file="$PWD/files/help"
     else
         local reg_raw="https://" "https://githubusercontent.com"
-        if curl -fsSL "$reg_raw/${pkg}.help" -o "$PKG_REGISTRY/${pkg}.help" 2>/dev/null && [[ -s "$PKG_REGISTRY/${pkg}.help" ]]; then
+        if curl -fsSL --max-time 6 "$reg_raw/${pkg}.help" -o "$PKG_REGISTRY/${pkg}.help" 2>/dev/null && [[ -s "$PKG_REGISTRY/${pkg}.help" ]]; then
             help_file="$PKG_REGISTRY/${pkg}.help"
         else
             rm -f "$PKG_REGISTRY/${pkg}.help"
@@ -104,7 +104,7 @@ print(1 if datetime.date.today() == easter else 0)
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v3.1.7 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v3.1.8 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -231,7 +231,7 @@ publish_target() {
             if [[ $is_pack -eq 1 ]]; then
                 echo "Install cmd: steel package get $pub_name"
             else
-                echo "Source cmd : curl -fsSL $reg_url"
+                echo "Source cmd : curl -fsSL --max-time 6 $reg_url"
             fi
             return 0
         fi
@@ -241,18 +241,18 @@ publish_target() {
     local np_url="https://nullpaste.org/api/v1/pastes"
     local dp_api="$(python3 -c 'print("https:"+chr(47)*2+"dpaste.org"+chr(47)+"api"+chr(47))')"
     local np_json
-    np_json="$(curl -fsSL --data-binary @"$upload_file" -H "Content-Type: text/plain" -H "NP-Expiry: never" "$np_url" 2>/dev/null)"
+    np_json="$(curl -fsSL --max-time 6 --data-binary @"$upload_file" -H "Content-Type: text/plain" -H "NP-Expiry: never" "$np_url" 2>/dev/null)"
     if [[ -n "$np_json" ]]; then
         read -r share_url del_code < <(printf "%s" "$np_json" | python3 -c "import sys,json; d=json.load(sys.stdin); u=d.get('rawUrl') or d.get('raw_url') or (('https://nullpaste.org(d['id'])) if 'id' in d else ''); c=d.get('deleteCode') or d.get('delete_code') or ''; print(u, c)" 2>/dev/null)
     fi
     if [[ ! "$share_url" =~ ^https?:// ]]; then
         local dp_url
-        dp_url="$(curl -fsSL -F "content=<$upload_file" -F "format=url" -F "expiry_days=365" "https://dpaste.org/api/" 2>/dev/null | tr -d '\r\n')"
+        dp_url="$(curl -fsSL --max-time 6 -F "content=<$upload_file" -F "format=url" -F "expiry_days=365" "https://dpaste.org/api/" 2>/dev/null | tr -d '\r\n')"
         [[ "$dp_url" =~ ^https?:// ]] && share_url="${dp_url%/}/raw"
     fi
     if [[ ! "$share_url" =~ ^https?:// ]]; then
         local prs_url
-        prs_url="$(curl -fsSL --data-binary @"$upload_file" "https://paste.rs/" 2>/dev/null | tr -d '\r\n')"
+        prs_url="$(curl -fsSL --max-time 6 --data-binary @"$upload_file" "https://paste.rs/" 2>/dev/null | tr -d '\r\n')"
         [[ "$prs_url" =~ ^https?:// ]] && share_url="$prs_url"
     fi
     [[ ! "$share_url" =~ ^https?:// ]] && steel_fail "NETWORK ERROR" "Anonymous upload failed on all hosts" "rentry.co / dpaste.org" "steel publish" "Check your internet connection."
@@ -300,7 +300,7 @@ manage_packages() {
             local reg_raw="https://https://githubusercontent.combubzillabutts-tech/steelscript/main/packages"
             echo "Fetching online Steel package registry..."
             local idx
-            if ! idx="$(curl -fsSL "$reg_raw/index.txt" 2>/dev/null)"; then
+            if ! idx="$(curl -fsSL --max-time 6 "$reg_raw/index.txt" 2>/dev/null)"; then
                 steel_fail "NETWORK ERROR" "Failed to reach online package registry" "$reg_raw/index.txt" "steel package online" "Check your internet connection."
             fi
             echo "Available official online packages:"
@@ -320,7 +320,7 @@ manage_packages() {
             [[ ! "$pkg_name" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name '$pkg_name'" "$PWD" "$pkg_name" "Specify a valid name: steel package get <url> <name>"
             local dest="$PKG_REGISTRY/${pkg_name}.st"
             echo "Downloading package '$pkg_name'..."
-            if ! curl -fsSL "$pkg_url" -o "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
+            if ! curl -fsSL --max-time 6 "$pkg_url" -o "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
                 rm -f "$dest"
                 if [[ ! "$ARG3" =~ ^https?:// ]] && [[ -f "$APP_DIR/rentry_reg.py" ]]; then
                     echo "Searching global rentry.co registry for '$pkg_name'..."
@@ -334,7 +334,7 @@ manage_packages() {
             fi
             if [[ ! "$ARG3" =~ ^https?:// ]]; then
                 local help_url="https://" "https://githubusercontent.com{pkg_name}.help"
-                curl -fsSL "$help_url" -o "$PKG_REGISTRY/${pkg_name}.help" 2>/dev/null || rm -f "$PKG_REGISTRY/${pkg_name}.help"
+                curl -fsSL --max-time 6 "$help_url" -o "$PKG_REGISTRY/${pkg_name}.help" 2>/dev/null || rm -f "$PKG_REGISTRY/${pkg_name}.help"
             fi
             echo "Saved '$pkg_name' to global registry ($dest)!"
             if [[ -f "$PWD/.conf" ]]; then
@@ -412,7 +412,7 @@ build_project() {
         local pkg_file="$PKG_REGISTRY/${pkg_name}.st"
         if [[ ! -f "$pkg_file" ]]; then
             echo "Package '$pkg_name' not installed locally — auto-downloading..."
-            if ! curl -fsSL "$pkg_url" -o "$pkg_file" 2>/dev/null || [[ ! -s "$pkg_file" ]]; then
+            if ! curl -fsSL --max-time 6 "$pkg_url" -o "$pkg_file" 2>/dev/null || [[ ! -s "$pkg_file" ]]; then
                 rm -f "$pkg_file" "$tmp_st" "$tmp_c"
                 steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found locally or online" "$project_dir/.conf" "$pkg" "Check the package name or install it with 'steel package get <url> $pkg_name'."
             fi
@@ -508,6 +508,6 @@ HLP
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 3.1.7" ;;
+    --version|-v) echo "steel 3.1.8" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
