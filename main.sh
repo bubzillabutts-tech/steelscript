@@ -39,60 +39,77 @@ show_help() {
 }
 
 show_helpcode() {
-    printf '======================================================================\n'
-    printf '  STEEL (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
-    printf '======================================================================\n\n'
-    printf '1. FUNCTIONS:\n'
-    printf '  func main() = { ... }                    Entry point of every Steel program\n'
-    printf '  func add(a: int, b: int) -> int = {      Standard block function with return type\n'
-    printf '      return a + b\n'
-    printf '  }\n'
-    printf '  func double(x: int) -> int = x * 2       Single-line arrow function\n\n'
-    printf '2. VARIABLES & TYPES:\n'
-    printf '  var x = 10                               Mutable variable (type inferred automatically)\n'
-    printf '  var name: text = "Steel"                 Explicit type annotation\n'
-    printf '  const PI: float = 3.14159                Immutable constant\n'
-    printf '  Types: int, float, text, bool, void\n\n'
-    printf '3. PRINTING & STRING INTERPOLATION:\n'
-    printf '  say("Hello, {name}!")                    Print with newline + {var} interpolation\n'
-    printf '  say("Count: {}", count)                  Print with positional {} placeholder\n'
-    printf '  print("Loading... ")                     Print without newline\n\n'
-    printf '4. USER INPUT & TERMINAL:\n'
-    printf '  var user = ask("Enter your name: ")      Prompt user and read line as text\n'
-    printf '  clear()                                  Clear the terminal screen\n'
-    printf '  sleep(500)                               Pause execution for N milliseconds\n\n'
-    printf '5. FILES & SYSTEM / SHELL:\n'
-    printf '  save("notes.txt", "Hello!")              Write text to a file\n'
-    printf '  var data = load("notes.txt")             Read entire file contents as text\n'
-    printf '  if exists("notes.txt") { ... }           Check if a file exists (returns bool)\n'
-    printf '  var out = shell("ls -la")                Run a Bash/Linux command and capture output\n'
-    printf '  var home = env("HOME")                   Read an environment variable\n\n'
-    printf '6. STRING & CONVERSION HELPERS:\n'
-    printf '  len(str)                                 Length of text (returns int)\n'
-    printf '  upper(str) / lower(str)                  Convert text to UPPERCASE or lowercase\n'
-    printf '  contains(str, "sub")                     Check if text contains substring (bool)\n'
-    printf '  eq(str1, str2)                           Compare two text strings for equality (bool)\n'
-    printf '  join_str(a, b)                           Concatenate two text strings\n'
-    printf '  to_int("42") / to_float("3.14")          Convert text to int or float\n'
-    printf '  to_text(42)                              Convert int to text\n\n'
-    printf '7. MATH & RANDOM:\n'
-    printf '  rand(1, 100)                             Random integer between min and max (inclusive)\n'
-    printf '  clamp(val, 0, 10)                        Clamp an integer between lo and hi\n'
-    printf '  abs(x), min(a, b), max(a, b)             Standard integer math\n'
-    printf '  sqrt(x), pow(base, exp)                  Floating-point math\n\n'
-    printf '8. CONTROL FLOW & LOOPS:\n'
-    printf '  if x > 10 { ... } elif x == 10 { ... } else { ... }\n'
-    printf '  unless is_ready { ... }                  Runs block if condition is FALSE\n'
-    printf '  repeat 5 { ... }                         Repeat block N times\n'
-    printf '  for i in 0..10 { ... }                   Loop 0 to 9 (exclusive)\n'
-    printf '  for i in 0..=10 { ... }                  Loop 0 to 10 (inclusive)\n'
-    printf '  while running { ... }                    Loop while condition is TRUE\n'
-    printf '  until done { ... }                       Loop until condition becomes TRUE\n\n'
-    printf '9. ERROR HANDLING:\n'
-    printf '  panic("Something went wrong!")           Abort immediately with a formatted Steel error report\n'
-    printf '======================================================================\n'
-}
+    cat <<'CODE'
+======================================================================
+  STEEL v2.0.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE
+======================================================================
 
+1. FUNCTIONS, VARIABLES & CONTROL FLOW:
+  func main() = { ... }                    Entry point of every Steel program
+  func add(a: int, b: int) -> int = { ... } / func sq(x: int) -> int = x * x
+  var x = 10   |   var name: text = "Steel"   |   const PI: float = 3.14159
+  Types: int, float, text, bool, void
+  if ... { } elif ... { } else { }   |   unless cond { }   |   until done { }
+  repeat 5 { }   |   for i in 0..10 { }   |   for i in 0..=10 { }   |   while cond { }
+
+2. PRINTING, INPUT & TERMINAL:
+  say("Hello, {name}!") / say("Val: {}", x) / print("No newline")
+  ask("Prompt: ")   |   clear()   |   sleep(ms)   |   panic("msg")   |   exit_code(0)
+
+3. STRINGS, FILES & SYSTEM:
+  len(s), upper(s), lower(s), trim(s), contains(s, sub), starts_with(s, p), ends_with(s, suf)
+  eq(a, b), index_of(s, sub), join_str(a, b), substr(s, st, ln), char_at(s, i)
+  repeat_str(s, n), replace_str(s, old, new), to_int(s), to_float(s), to_text(n), float_to_text(f)
+  save(p, txt), append_file(p, txt), load(p), exists(p), delete_file(p), file_size(p)
+  is_dir(p), make_dir(p), list_dir(p), shell(cmd), env(k), set_env(k, v)
+  time_sec(), time_ms(), cpu_count()
+
+4. MATH, VECTORS & EASING:
+  rand(min, max), rand_float(lo, hi), clamp(v, lo, hi), clamp_f(v, lo, hi)
+  abs_i(x), abs_f(x), min_i(a, b), max_i(a, b), min_f(a, b), max_f(a, b), sign_i(x), sign_f(x)
+  sqrt(x), pow(b, e), sin(x), cos(x), tan(x), asin(x), acos(x), atan(x), atan2(y, x)
+  floor(x), ceil(x), round(x), fmod(a, b), log(x), exp(x), hypot(x, y), deg2rad(d), rad2deg(r)
+  lerp(a, b, t), inv_lerp(a, b, v), remap(v, i1, i2, o1, o2), smoothstep(e0, e1, x), wrap_f(v, lo, hi)
+  ease_in_quad(t), ease_out_quad(t), ease_in_out_quad(t), ease_in_cubic(t), ease_out_cubic(t), ease_out_bounce(t)
+  dist_2d(x1,y1,x2,y2), dist_3d(x1,y1,z1,x2,y2,z2), angle_2d(x1,y1,x2,y2), dot_2d(...), cross_2d(...), vec2_len(x,y), vec3_len(x,y,z)
+
+5. WINDOW & DISPLAY:
+  win_open(w, h, title), win_close(), win_should_close(), win_ready(), win_fps(60), get_fps()
+  win_delta(), win_time(), win_width(), win_height(), monitor_w(), monitor_h()
+  win_fullscreen(), win_toggle_fullscreen(), win_maximize(), win_minimize(), win_restore()
+  win_set_title(t), win_set_pos(x, y), win_set_size(w, h), screenshot("out.png")
+  cursor_show(), cursor_hide(), cursor_hidden()
+
+6. 2D & 3D GRAPHICS, TEXTURES & FONTS:
+  draw_begin(), draw_end(), clear_bg(r, g, b), draw_fps(x, y)
+  draw_pixel(x, y, r, g, b), draw_line(x1, y1, x2, y2, r, g, b), draw_line_thick(x1, y1, x2, y2, thick, r, g, b)
+  draw_rect(x, y, w, h, r, g, b), draw_rect_alpha(x, y, w, h, r, g, b, a), draw_rect_lines(...), draw_rect_round(...)
+  draw_circle(x, y, rad, r, g, b), draw_circle_alpha(...), draw_circle_lines(...), draw_ellipse(...)
+  draw_triangle(x1, y1, x2, y2, x3, y3, r, g, b), draw_poly(x, y, sides, rad, rot, r, g, b)
+  cam2d_set(ox, oy, tx, ty, rot, zoom), begin_2d(), end_2d()
+  cam3d_set(px, py, pz, tx, ty, tz, fov), cam3d_update(mode), begin_3d(), end_3d()
+  draw_cube(x,y,z,w,h,l,r,g,b), draw_cube_wires(...), draw_sphere(x,y,z,rad,r,g,b), draw_sphere_wires(...)
+  draw_cylinder(x,y,z,rt,rb,h,r,g,b), draw_plane(x,y,z,w,l,r,g,b), draw_grid_3d(slices, spacing)
+  draw_text(txt, x, y, size, r, g, b), measure_text(txt, size)
+  load_tex(path), unload_tex(id), draw_tex(id, x, y), draw_tex_ex(id, x, y, rot, scale), tex_w(id), tex_h(id)
+
+7. INPUT (KEYBOARD, MOUSE & GAMEPAD) & AUDIO:
+  key_down(k), key_pressed(k), key_released(k), key_up(k), last_key(), last_char()
+  mouse_x(), mouse_y(), mouse_dx(), mouse_dy(), mouse_down(b), mouse_pressed(b), mouse_released(b), mouse_wheel(), set_mouse_pos(x, y)
+  gamepad_avail(pad), gamepad_down(pad, btn), gamepad_axis(pad, axis)
+  audio_open(), audio_close(), set_master_vol(v), load_sound(path), play_sound(id), stop_sound(id), set_sound_vol(id, v)
+
+8. 2D RIGID-BODY PHYSICS ENGINE:
+  phys_init(gx, gy), phys_step(dt), phys_clear(), phys_count(), phys_set_gravity(gx, gy), phys_gx(), phys_gy()
+  phys_box(x, y, w, h, mass, bounce), phys_circle(x, y, rad, mass, bounce)
+  phys_static_box(x, y, w, h), phys_static_circle(x, y, rad), phys_destroy(id), phys_exists(id)
+  phys_x(id), phys_y(id), phys_w(id), phys_h(id), phys_r(id), phys_vx(id), phys_vy(id)
+  phys_set_pos(id, x, y), phys_set_vel(id, vx, vy), phys_force(id, fx, fy), phys_impulse(id, ix, iy)
+  phys_set_bounce(id, b), phys_set_friction(id, f), phys_set_tag(id, tag), phys_tag(id)
+  phys_colliding(a, b), hit_rects(...), hit_circles(...), hit_point_rect(...), hit_point_circle(...)
+======================================================================
+CODE
+}
 delete_project() {
     local target="$1" force="$2"
     [[ -z "$target" ]] && steel_fail "CLI ERROR" "Missing project name" "$PWD" "steel delete" "Specify which Steel project to delete: steel delete <project_name>"

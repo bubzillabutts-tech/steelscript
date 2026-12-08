@@ -1,7 +1,7 @@
 # Maintainer: kendomayun <your.email@example.com>
 pkgname=steelscript
 pkgver=2.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="A simpler, Rust-inspired compiled programming language (.st) with 2D/3D graphics and physics"
 arch=('x86_64')
 url="https://archlinux.org"
@@ -19,7 +19,7 @@ source=(
     'text-x-steel.svg'
 )
 sha256sums=('497acc5d6b14275105fd723389099f00c374094755c115b3914d119662b15f7f'
-            '81bb993b7b2798143fec89ed3348b9643b8b94ff493aeecb1697141f2190e97a'
+            '7cf6507192852100a4e98f116bf4103781d735b648e26966679e3fe60fbaab37'
             'a64290a8d77a627fab138aac7bd43f67700f9db3b12cdaa653c4024e1cbc33aa'
             'b4e11a91ee92cf3a17d2f641175f311d3f6b858345ee50dbe16adca4d978266d'
             'f4684ab80897b3fad0abcf4f0a65eaa8a5480978e99d6e5e2a78288b0ca666e8'
