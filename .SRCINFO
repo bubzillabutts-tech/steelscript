@@ -1,7 +1,7 @@
 pkgbase = steelscript
 	pkgdesc = A simpler, Rust-inspired compiled programming language (.st) with 2D/3D graphics and physics
-	pkgver = 2.0.0
-	pkgrel = 2
+	pkgver = 2.0.1
+	pkgrel = 1
 	url = https://archlinux.org
 	arch = x86_64
 	license = NONE
