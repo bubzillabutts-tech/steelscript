@@ -1,22 +1,19 @@
-# SteelScript (`.st`) — v3.0.0
+# SteelScript (`.st`) — v4.0.2
 
-**A simpler, Rust-inspired compiled programming language for Arch Linux** with **520+ built-in commands**, **2D/3D graphics (`raylib`)**, **audio & input**, **2D rigid-body physics**, and a **zero-account decentralized package registry**.
+**A simpler, Rust-inspired compiled programming language for Arch Linux** featuring **custom `struct` types**, **dynamic lists (`[int]`, `[float]`, `[text]`, `[bool]`)**, **`match` pattern matching**, **520+ built-in commands** (2D/3D `raylib` graphics, audio, input, and 2D rigid-body physics), **persistent error logging**, and a **zero-account decentralized package & project registry**.
 
 ---
 
-## Highlights in v3.0.0
-* **Native C Compilation (`gcc -O2`):** Clean, readable `.st` syntax transpiles directly into fast native machine code.
-* **520+ Built-In Standard Library Commands:**
-  * **Windowing & Display:** Multi-monitor queries, fullscreen/window controls, FPS targets, screenshots, cursor control.
-  * **2D & 3D Graphics (`raylib`):** Primitives, rounded shapes, 2D/3D cameras, cubes, spheres, cylinders, 3D grids, textures, sprites, and fonts.
-  * **Audio & Input:** Keyboard, mouse, gamepad axis/buttons, and sound playback.
-  * **2D Rigid-Body Physics Engine:** Dynamic/static boxes and circles, gravity, velocity, forces, impulses, restitution, friction, and collision detection.
-  * **Math, Easing & System:** Trigonometry, vectors, easing curves, file I/O, shell execution, string manipulation, and timers.
-* **Decentralized Zero-Account Package Ecosystem:**
-  * Create packages with `steel newpackage <name>` (`type=Steel+Package`).
-  * Publish globally without an account or API key using `steel publish <name>`.
-  * Install packages by name from anywhere using `steel package get <name>` (or list them in `.conf` for automatic download on build).
-  * Call package functions cleanly with namespace dot-syntax: `math.square(5)`.
+## What's New in v4.0.2
+* **Custom `struct` Data Types:** Define structured types (`struct Player { x: float, y: float, hp: int }`) with clean field access (`p.x = p.x + 5.0`).
+* **Dynamic Lists & `for ... in` Loops:** First-class `[int]`, `[float]`, `[text]`, and `[bool]` lists with `list_push()`, `list_len()`, `list_get()`, `list_set()`, `list_pop()`, `list_clear()`, and `for item in list`.
+* **`match` Pattern Matching:** Clean Rust-style `match` blocks with wildcard `_ =>` arms.
+* **One-Command Global Project & Package Sharing:**
+  * `steel publish <name>` — Publish any project or package globally with zero accounts or API keys.
+  * `steel get <name>` — Clone and compile a published project into `./<name>/` in under 2 seconds.
+  * `steel package get <name>` — Install any published library into your global registry by name.
+  * `steel help <package>` — View a package's `files/help` manual page directly in the terminal.
+* **Diagnostics & Versioning:** Persistent error log at `~/.local/share/steel/errors.log` (`steel logs` / `steel logs clear`) and `steel version`.
 
 ---
 
@@ -38,47 +35,52 @@ cd hello
 steel run
 ```
 
-### 2. Example: 2D Physics + Graphics + Package Call (`files/main.st`)
+### 2. Example: `struct`, Dynamic Lists & `match` (`files/main.st`)
 ```rust
+struct Enemy {
+    name: text,
+    hp: int
+}
+
 func main() = {
-    win_open(800, 600, "Steel v3.0.0 Demo")
-    win_fps(60)
-    phys_init(0.0, 900.0)
+    var e: Enemy = Enemy { name: "Slime", hp: 30 }
+    var scores: [int] = [10, 25, 50]
+    list_push(scores, 100)
 
-    var floor_id = phys_static_box(0.0, 560.0, 800.0, 40.0)
-    var ball = phys_circle(400.0, 100.0, 28.0, 1.0, 0.88)
-
-    while !win_should_close() {
-        phys_step(win_delta())
-        draw_begin()
-        clear_bg(18, 22, 30)
-        draw_rect(0, 560, 800, 40, 50, 180, 110)
-        draw_circle(phys_x(ball), phys_y(ball), phys_r(ball), 80, 170, 255)
-        draw_fps(16, 16)
-        draw_end()
+    for s in scores {
+        println("Score: {s}")
     }
-    win_close()
+
+    match e.hp {
+        0 => println("{e.name} defeated!"),
+        _ => println("{e.name} has {e.hp} HP remaining.")
+    }
 }
 ```
 
-### 3. Create, Publish & Use Packages
+### 3. Packages & Global Registry (Zero Accounts Required)
 ```bash
-steel newpackage math          # Scaffolds math-package/ (type=Steel+Package)
+steel newpackage math          # Scaffolds math-package/ with files/main.st & files/help
 steel publish math             # Publishes globally with zero accounts
-steel package get math         # Downloads 'math' from anywhere on Earth
+steel package get math         # Installs 'math' from anywhere on Earth
+steel help math                # Reads math's files/help manual page
+steel get steel_term           # Clones & builds a published project in 1 command
 ```
-Then add `math` under `[PACKAGES]` in `.conf` and call `math.is_prime(17)` in your code!
 
 ---
 
 ## CLI Reference
 * `steel new <name>` — Create a new Steel project (`type=Steel+Project`)
 * `steel newpackage <name>` — Create a new Steel package (`<name>-package`, `type=Steel+Package`)
-* `steel build [dir]` — Compile `files/main.st` + `[PACKAGES]` into a native binary
+* `steel build [dir]` — Compile `files/main.st` + `[PACKAGES]` into a native binary (`gcc -O2`)
 * `steel run [dir]` — Build and immediately execute the compiled binary
-* `steel publish <file.st|dir>` — Publish a package or project online (no account required)
+* `steel publish <file.st|dir>` — Publish a project or package online (no account required)
+* `steel get <name>` — Clone and build a published project in seconds
 * `steel package get <name|url>` — Download & install a library from the global registry or any URL
-* `steel package online` — List available online Steel libraries
+* `steel package online` — List available official Steel libraries
 * `steel delete <name> [--yes]` — Safely remove a Steel project or package (`.footprint` verified)
+* `steel logs [clear]` — View or clear the persistent Steel error log
 * `steel update` — Pull and install the latest release from GitHub
-* `steel help` / `steel helpcode` — View full CLI and language documentation
+* `steel version` — Show the installed SteelScript version
+* `steel help [package]` — Show CLI reference, or show docs for a specific package
+* `steel helpcode` — View the full `.st` language & 520+ function standard library reference
