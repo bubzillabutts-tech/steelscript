@@ -1,0 +1,1 @@
+math - Core math utilities (square, cube, factorial, gcd, is_prime)
