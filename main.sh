@@ -175,6 +175,9 @@ build_project() {
     [[ ! -f "$project_dir/.conf" ]] && steel_fail "PROJECT ERROR" "Missing .conf file" "$project_dir/.conf" "steel build" "Run inside a Steel project."
     local proj_name="$(CONF_FILE="$project_dir/.conf" "$HELPERS/name")"
     local proj_ver="$(CONF_FILE="$project_dir/.conf" "$HELPERS/version")"
+    if [[ "$proj_ver" == *pack ]]; then
+        steel_fail "PACKAGE ERROR" "Cannot compile a Steel package directly ($proj_ver)" "$project_dir/.conf" "$proj_name" "Packages contain reusable .st code rather than a standalone binary. Use 'steel publish' or 'steel package make' instead."
+    fi
     local src_file="$project_dir/files/main.st"
     local out_bin="$project_dir/$proj_name"
     local tmp_st="$(mktemp /tmp/steel_bundle_XXXXXX.st)"
