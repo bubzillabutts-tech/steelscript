@@ -148,7 +148,7 @@ var_types = {}
 repeat_id = 0
 has_main = False
 
-TYPE_MAP = {"int": "long", "float": "double", "bool": "bool", "text": "text", "str": "text", "void": "void"}
+TYPE_MAP = {"int": "long", "long": "long", "float": "double", "bool": "bool", "text": "text", "str": "text", "void": "void"}
 BUILTIN_RET = {
     "ask": "text", "load": "text", "shell": "text", "env": "text", "upper": "text", "lower": "text",
     "join_str": "text", "to_text": "text", "exists": "bool", "contains": "bool", "eq": "bool",
