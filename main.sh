@@ -23,8 +23,8 @@ show_help() {
     printf '  steel new <name>                       Create a new Steel project (.conf, .footprint, files/)\n'
     printf '  steel build [dir]                      Compile files/main.st + [PACKAGES] into a native binary\n'
     printf '  steel run [dir]                        Build and immediately execute the compiled project binary\n'
-    printf '  steel delete <name> [--yes]            Safely delete a Steel project (verifies .footprint first)\n\n'
-  steel update                           Fetch and install the latest SteelScript release from GitHub
+    printf '  steel delete <name> [--yes]            Safely delete a Steel project (verifies .footprint first)
+  steel update                           Fetch and install the latest SteelScript release from GitHub\n\n'
     printf 'PACKAGE MANAGER COMMANDS:\n'
     printf '  steel package make <file.st> <name>    Publish a .st file as a reusable global Steel package\n'
     printf '  steel package install <name>           Add a package from your registry to the current project'\''s .conf\n'
@@ -212,7 +212,7 @@ update_steel() {
     local tmp_dir
     tmp_dir="$(mktemp -d /tmp/steel_update_XXXXXX)"
     echo "Checking for SteelScript updates..."
-    if ! git clone --depth 1 "https://github.com{repo_user}/${repo_name}.git" "$tmp_dir"; then
+    if ! git clone --depth 1 "https://github.com" "$tmp_dir"; then
         rm -rf "$tmp_dir"
         steel_fail "UPDATE ERROR" "Failed to fetch latest release from GitHub" "$tmp_dir" "steel update" "Check your internet connection and git installation."
     fi
