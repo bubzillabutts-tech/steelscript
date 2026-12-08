@@ -11,7 +11,7 @@ ARG4="$4"
 
 steel_fail() {
     mkdir -p "$HOME/.local/share/steel"
-    printf "[%s] [v4.0.6] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
+    printf "[%s] [v4.0.7] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
     local stage="$1" what="$2" file="$3" thing="$4" how="$5"
     local now="$(date '+%Y-%m-%d %H:%M:%S')"
     printf '\n============================================================\n[STEEL %s] %s\n  WHAT : %s\n  FILE : %s\n  THING: %s\n  HOW  : %s\n============================================================\n' "$stage" "$now" "$what" "$file" "$thing" "$how" >&2
@@ -20,7 +20,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v4.0.6 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v4.0.7 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -28,6 +28,7 @@ show_help() {
     printf '  steel build [dir]                      Compile files/main.st + [PACKAGES] into a native binary\n'
     printf '  steel run [dir]                        Build and immediately execute the compiled project binary\n'
     printf '  steel get <name>                       Clone & build a published project in seconds
+  steel doctor                           Check compiler, raylib, and runtime health
   steel logs [clear]                     View or clear the persistent Steel error log
   steel publish <file.st|dir> [name]     Publish a Steel package or project online (no account)\n'
     printf '  steel delete <name> [--yes]            Safely delete a Steel project or package (.footprint check)\n'
@@ -142,9 +143,45 @@ get_project_cmd() {
     build_project "$PWD/$name"
 }
 
+
+doctor_cmd() {
+    echo "======================================================================"
+    echo "  STEEL DOCTOR — $(steel version) Environment Diagnostics"
+    echo "======================================================================"
+    local ok=1
+    for tool in gcc python3 curl git makepkg; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            printf "  [OK]   %-10s (%s)\n" "$tool" "$(command -v "$tool")"
+        else
+            printf "  [MISS] %-10s -> Install via: sudo pacman -S %s\n" "$tool" "$tool"
+            ok=0
+        fi
+    done
+    if [[ -f /usr/include/raylib.h ]] || pkg-config --exists raylib 2>/dev/null; then
+        printf "  [OK]   %-10s (headers & library found)\n" "raylib"
+    else
+        printf "  [MISS] %-10s -> Install via: sudo pacman -S raylib\n" "raylib"
+        ok=0
+    fi
+    if [[ -f "$APP_DIR/runtime/steel_all.h" ]]; then
+        printf "  [OK]   %-10s (%s)\n" "runtime" "$APP_DIR/runtime/steel_all.h"
+    else
+        printf "  [MISS] %-10s -> Reinstall package via: makepkg -si\n" "runtime"
+        ok=0
+    fi
+    local log_file="$HOME/.local/share/steel/errors.log"
+    if [[ -s "$log_file" ]]; then
+        printf "  [INFO] %-10s %s logged error(s) (run 'steel logs' to inspect)\n" "errors.log" "$(wc -l < "$log_file")"
+    else
+        printf "  [OK]   %-10s (no errors logged)\n" "errors.log"
+    fi
+    echo "======================================================================"
+    [[ $ok -eq 1 ]] && echo "All systems ready!" || echo "Fix the [MISS] items above and re-run 'steel doctor'."
+}
+
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v4.0.6 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v4.0.7 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -541,7 +578,7 @@ FUNCTIONS:
   $base_name.${base_name}_hello()    Prints a greeting from $base_name
 ======================================================================
 
---- v4.0.6 DATA STRUCTURES & PATTERN MATCHING ---
+--- v4.0.7 DATA STRUCTURES & PATTERN MATCHING ---
   struct Player { x: float, y: float, hp: int }
   var p: Player = Player { x: 100.0, y: 200.0, hp: 100 }
   p.x = p.x + 5.0
@@ -575,12 +612,13 @@ HLP
     delete|del) delete_project "$SUBCMD" "$ARG3" ;;
     package|pkg) manage_packages ;;
     get) get_project_cmd ;;
+    doctor) doctor_cmd ;;
     logs) logs_cmd ;;
-    version|--version|-v) echo "SteelScript v4.0.6" ;;
+    version|--version|-v) echo "SteelScript v4.0.7" ;;
     update) update_steel ;;
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 4.0.6" ;;
+    --version|-v) echo "steel 4.0.7" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
