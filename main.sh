@@ -211,7 +211,7 @@ manage_packages() {
             echo "Removed package '$ARG3' from .conf!"
             ;;
         online)
-            local reg_raw="https://githubusercontent.com"
+            local reg_raw="https://https://githubusercontent.combubzillabutts-tech/steelscript/main/packages"
             echo "Fetching online Steel package registry..."
             local idx
             if ! idx="$(curl -fsSL "$reg_raw/index.txt" 2>/dev/null)"; then
@@ -298,12 +298,31 @@ build_project() {
     local tmp_c="$(mktemp /tmp/steel_XXXXXX.c)"
     [[ ! -f "$src_file" ]] && { rm -f "$tmp_st" "$tmp_c"; steel_fail "FILE ERROR" "Missing main.st" "$src_file" "files/main.st" "Create 'files/main.st'."; }
     : > "$tmp_st"
+    mkdir -p "$PKG_REGISTRY"
+    local reg_raw="https://https://githubusercontent.combubzillabutts-tech/steelscript/main/packages"
     while IFS= read -r pkg; do
         [[ -z "$pkg" ]] && continue
-        local pkg_file="$PKG_REGISTRY/${pkg}.st"
-        [[ ! -f "$pkg_file" ]] && { rm -f "$tmp_st" "$tmp_c"; steel_fail "PACKAGE ERROR" "Package '$pkg' not found" "$project_dir/.conf" "$pkg" "Create or remove it."; }
+        local pkg_url="" pkg_name="$pkg"
+        if [[ "$pkg" =~ ^https?:// ]]; then
+            pkg_url="$pkg"
+            pkg_name="$(basename "${pkg%%\?*}" .st)"
+            pkg_name="${pkg_name%-package}"
+        else
+            pkg_name="${pkg%-package}"
+            pkg_url="$reg_raw/${pkg_name}.st"
+        fi
+        local pkg_file="$PKG_REGISTRY/${pkg_name}.st"
+        if [[ ! -f "$pkg_file" ]]; then
+            echo "Package '$pkg_name' not installed locally — auto-downloading..."
+            if ! curl -fsSL "$pkg_url" -o "$pkg_file" 2>/dev/null || [[ ! -s "$pkg_file" ]]; then
+                rm -f "$pkg_file" "$tmp_st" "$tmp_c"
+                steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found locally or online" "$project_dir/.conf" "$pkg" "Check the package name or install it with 'steel package get <url> $pkg_name'."
+            fi
+            echo "Downloaded '$pkg_name'!"
+        fi
+        printf "// __STEEL_PKG_BEGIN__ %s\n" "$pkg_name" >> "$tmp_st"
         cat "$pkg_file" >> "$tmp_st"
-        printf "\n" >> "$tmp_st"
+        printf "\n// __STEEL_PKG_END__ %s\n" "$pkg_name" >> "$tmp_st"
     done < <(CONF_FILE="$project_dir/.conf" "$HELPERS/packages")
     cat "$src_file" >> "$tmp_st"
 

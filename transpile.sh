@@ -46,6 +46,7 @@ def fmt_spec(expr):
     return "%s" if t == "text" else ("%g" if t == "double" else "%ld")
 
 def rewrite_builtins(s):
+    s = resolve_pkg_calls(s)
     s = re.sub(r'\brand\s*\(', 'steel_rand(', s)
     s = re.sub(r'\bsleep\s*\(', 'sleep_ms(', s)
     s = re.sub(r'\bclear\s*\(\s*\)', 'clear_screen()', s)
@@ -68,8 +69,27 @@ def render_print(inner, newline):
         return f'    printf("{fmt_str}{nl}");'
     return f'    printf("{fmt_spec(inner)}{nl}", {rewrite_builtins(inner)});'
 
+current_pkg = None
+pkg_funcs = {}
+
+def resolve_pkg_calls(code):
+    def repl(m):
+        pkg, fn = m.group(1), m.group(2)
+        if (pkg, fn) in pkg_funcs:
+            return f"{pkg_funcs[(pkg, fn)]}("
+        if (pkg, f"{pkg}_{fn}") in pkg_funcs:
+            return f"{pkg_funcs[(pkg, f"{pkg}_{fn}")]}("
+        return m.group(0)
+    return re.sub(r"\b([a-zA-Z_]\w*)\.([a-zA-Z_]\w*)\s*\(", repl, code)
+
 for line_num, raw in enumerate(lines, 1):
     line = raw.strip()
+    if line.startswith("// __STEEL_PKG_BEGIN__ "):
+        current_pkg = line.split(" ", 2)[2].strip()
+        continue
+    if line.startswith("// __STEEL_PKG_END__ "):
+        current_pkg = None
+        continue
     if not line or line.startswith("//"):
         c_lines.append(raw.rstrip()); continue
     if line.startswith("func "):
@@ -77,6 +97,10 @@ for line_num, raw in enumerate(lines, 1):
         m_ar = None if line.endswith("{") else re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_]\w*))?\s*=\s*(.+)$', line)
         if m_fn:
             fname, params, ret = m_fn.groups()
+            if current_pkg:
+                c_fname = f"__pkg_{current_pkg}__{fname}"
+                pkg_funcs[(current_pkg, fname)] = c_fname
+                fname = c_fname
             if fname == "main": has_main = True
             c_ret = "int" if fname == "main" and not ret else TYPE_MAP.get(ret or "void", "void")
             c_params = []
@@ -90,6 +114,10 @@ for line_num, raw in enumerate(lines, 1):
             continue
         if m_ar:
             fname, params, ret, expr = m_ar.groups()
+            if current_pkg:
+                c_fname = f"__pkg_{current_pkg}__{fname}"
+                pkg_funcs[(current_pkg, fname)] = c_fname
+                fname = c_fname
             c_ret = TYPE_MAP.get(ret or "long", "long")
             c_params = []
             if params.strip():
