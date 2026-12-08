@@ -3,7 +3,7 @@ A simpler, Rust-inspired compiled programming language for Arch Linux.
 
 ## Install
 ```bash
-git clone https://github.com
+git clone https://github.com/bubzillabutts-tech/steelscript
 cd steelscript
 makepkg -si
 ```
