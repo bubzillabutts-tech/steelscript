@@ -11,7 +11,7 @@ ARG4="$4"
 
 steel_fail() {
     mkdir -p "$HOME/.local/share/steel"
-    printf "[%s] [v4.0.0] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
+    printf "[%s] [v4.0.1] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
     local stage="$1" what="$2" file="$3" thing="$4" how="$5"
     local now="$(date '+%Y-%m-%d %H:%M:%S')"
     printf '\n============================================================\n[STEEL %s] %s\n  WHAT : %s\n  FILE : %s\n  THING: %s\n  HOW  : %s\n============================================================\n' "$stage" "$now" "$what" "$file" "$thing" "$how" >&2
@@ -20,7 +20,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v4.0.0 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v4.0.1 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -42,7 +42,8 @@ show_help() {
     printf '  steel package get <name|url> [name]    Download a library from the registry or any URL into your project\n'
     printf '  steel package publish <file.st> [name] Upload a .st library anonymously (no account needed)\n\n'
     printf 'INFO & HELP COMMANDS:\n'
-    printf '  steel help [package]                   Show CLI reference, or show docs for a specific Steel package\n'
+    printf '  steel version | --version | -v         Show the installed SteelScript version
+  steel help [package]                   Show CLI reference, or show docs for a specific Steel package\n'
     printf '  steel helpcode                         Show all Steel (.st) language syntax & built-in functions\n'
     printf '  steel --version | -v                   Display the installed Steel version\n'
     printf '======================================================================\n'
@@ -143,7 +144,7 @@ get_project_cmd() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v4.0.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v4.0.1 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -531,7 +532,7 @@ FUNCTIONS:
   $base_name.${base_name}_hello()    Prints a greeting from $base_name
 ======================================================================
 
---- v4.0.0 DATA STRUCTURES & PATTERN MATCHING ---
+--- v4.0.1 DATA STRUCTURES & PATTERN MATCHING ---
   struct Player { x: float, y: float, hp: int }
   var p: Player = Player { x: 100.0, y: 200.0, hp: 100 }
   p.x = p.x + 5.0
@@ -566,10 +567,11 @@ HLP
     package|pkg) manage_packages ;;
     get) get_project_cmd ;;
     logs) logs_cmd ;;
+    version|--version|-v) echo "SteelScript v$("$HELPERS/version")" ;;
     update) update_steel ;;
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 4.0.0" ;;
+    --version|-v) echo "steel 4.0.1" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
