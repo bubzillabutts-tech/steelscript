@@ -1,6 +1,6 @@
 # Maintainer: kendomayun <your.email@example.com>
 pkgname=steelscript
-pkgver=1.1.1
+pkgver=1.1.2
 pkgrel=1
 pkgdesc="A simpler, Rust-inspired compiled programming language (.st)"
 arch=('x86_64')
