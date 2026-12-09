@@ -19,7 +19,7 @@
 
 ## Installation (Arch Linux)
 ```bash
-git clone https://github.com
+git clone https://github.com/bubzillabutts-tech/steelscript.git
 cd steelscript
 makepkg -si
 ```
