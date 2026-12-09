@@ -13,7 +13,7 @@
   * `steel get <name>` — Clone and compile a published project into `./<name>/` in under 2 seconds.
   * `steel package get <name>` — Install any published library into your global registry by name.
   * `steel help <package>` — View a package's `files/help` manual page directly in the terminal.
-* **Diagnostics & Versioning:** Persistent error log at `~/.local/share/steel/errors.log` (`steel logs` / `steel logs clear`) and `steel version`.
+* **Diagnostics & Versioning:** Built-in environment checker (`steel doctor`), persistent error log at `~/.local/share/steel/errors.log` (`steel logs` / `steel logs clear`), and `steel version`.
 
 ---
 
@@ -48,12 +48,12 @@ func main() = {
     list_push(scores, 100)
 
     for s in scores {
-        println("Score: {s}")
+        say("Score: {s}")
     }
 
     match e.hp {
-        0 => println("{e.name} defeated!"),
-        _ => println("{e.name} has {e.hp} HP remaining.")
+        0 => say("{e.name} defeated!"),
+        _ => say("{e.name} has {e.hp} HP remaining.")
     }
 }
 ```
@@ -74,11 +74,11 @@ steel get steel_term           # Clones & builds a published project in 1 comman
 * `steel newpackage <name>` — Create a new Steel package (`<name>-package`, `type=Steel+Package`)
 * `steel build [dir]` — Compile `files/main.st` + `[PACKAGES]` into a native binary (`gcc -O2`)
 * `steel run [dir]` — Build and immediately execute the compiled binary
-* `steel publish <file.st|dir>` — Publish a project or package online (no account required)
+* `steel publish <file.st|dir> [name]` — Publish a project or package online (no account required)
 * `steel get <name>` — Clone and build a published project in seconds
-* `steel package get <name|url>` — Download & install a library from the global registry or any URL
-* `steel package online` — List available official Steel libraries
+* `steel package get <name|url> [name]` — Download & install a library from the global registry or any URL
 * `steel delete <name> [--yes]` — Safely remove a Steel project or package (`.footprint` verified)
+* `steel doctor` — Check toolchain dependencies, runtime headers, and installation paths
 * `steel logs [clear]` — View or clear the persistent Steel error log
 * `steel update` — Pull and install the latest release from GitHub
 * `steel version` — Show the installed SteelScript version
