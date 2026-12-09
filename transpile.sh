@@ -153,12 +153,12 @@ current_pkg, in_struct, match_stack = "", "", []
 
 for idx, raw in enumerate(lines, 1):
     line = raw.strip()
-    if not line or line.startswith("//"):
-        c_lines.append(raw.rstrip()); continue
     if line.startswith("// PACKAGE_BEGIN: "):
         current_pkg = line.split(": ", 1)[1].strip(); continue
     if line.startswith("// PACKAGE_END"):
         current_pkg = ""; continue
+    if not line or line.startswith("//"):
+        c_lines.append(raw.rstrip()); continue
 
     m_st = re.match(r'^struct\s+([a-zA-Z_]\w*)\s*\{$', line)
     if m_st:

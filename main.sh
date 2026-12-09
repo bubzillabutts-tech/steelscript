@@ -11,7 +11,7 @@ ARG4="$4"
 
 steel_fail() {
     mkdir -p "$HOME/.local/share/steel"
-    printf "[%s] [v5.1.0] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
+    printf "[%s] [v5.2.0] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
     local stage="$1" what="$2" file="$3" thing="$4" how="$5"
     local now="$(date '+%Y-%m-%d %H:%M:%S')"
     printf '\n============================================================\n[STEEL %s] %s\n  WHAT : %s\n  FILE : %s\n  THING: %s\n  HOW  : %s\n============================================================\n' "$stage" "$now" "$what" "$file" "$thing" "$how" >&2
@@ -20,7 +20,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v5.1.0 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v5.2.0 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -174,7 +174,7 @@ doctor_cmd() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v5.1.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v5.2.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -500,9 +500,9 @@ build_project() {
             fi
             echo "Downloaded '$pkg_name'!"
         fi
-        printf "// __STEEL_PKG_BEGIN__ %s\n" "$pkg_name" >> "$tmp_st"
+        printf "// PACKAGE_BEGIN: %s\n" "$pkg_name" >> "$tmp_st"
         cat "$pkg_file" >> "$tmp_st"
-        printf "\n// __STEEL_PKG_END__ %s\n" "$pkg_name" >> "$tmp_st"
+        printf "\n// PACKAGE_END\n" "$pkg_name" >> "$tmp_st"
     done < <(CONF_FILE="$project_dir/.conf" "$HELPERS/packages")
     cat "$src_file" >> "$tmp_st"
 
@@ -572,7 +572,7 @@ FUNCTIONS:
   $base_name.${base_name}_hello()    Prints a greeting from $base_name
 ======================================================================
 
---- v5.1.0 DATA STRUCTURES & PATTERN MATCHING ---
+--- v5.2.0 DATA STRUCTURES & PATTERN MATCHING ---
   struct Player { x: float, y: float, hp: int }
   var p: Player = Player { x: 100.0, y: 200.0, hp: 100 }
   p.x = p.x + 5.0
@@ -608,11 +608,11 @@ HLP
     get) get_project_cmd ;;
     doctor) doctor_cmd ;;
     logs) logs_cmd ;;
-    version|--version|-v) echo "SteelScript v5.1.0" ;;
+    version|--version|-v) echo "SteelScript v5.2.0" ;;
     update) update_steel ;;
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 5.1.0" ;;
+    --version|-v) echo "steel 5.2.0" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac

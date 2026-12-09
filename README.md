@@ -1,10 +1,10 @@
-# SteelScript (`.st`) — v5.1.0
+# SteelScript (`.st`) — v5.2.0
 
 **A simpler, Rust-inspired compiled programming language for Arch Linux** featuring **custom `struct` types**, **dynamic lists (`[int]`, `[float]`, `[text]`, `[bool]`)**, **`match` pattern matching**, **520+ built-in commands** (2D/3D `raylib` graphics, audio, input, and 2D rigid-body physics), **persistent error logging**, and a **zero-account decentralized package & project registry**.
 
 ---
 
-## What's New in v5.1.0
+## What's New in v5.2.0
 * **Custom `struct` Data Types:** Define structured types (`struct Player { x: float, y: float, hp: int }`) with clean field access (`p.x = p.x + 5.0`).
 * **Dynamic Lists & `for ... in` Loops:** First-class `[int]`, `[float]`, `[text]`, and `[bool]` lists with `list_push()`, `list_len()`, `list_get()`, `list_set()`, `list_pop()`, `list_clear()`, and `for item in list`.
 * **`match` Pattern Matching:** Clean Rust-style `match` blocks with wildcard `_ =>` arms.
