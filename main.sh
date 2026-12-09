@@ -11,7 +11,7 @@ ARG4="$4"
 
 steel_fail() {
     mkdir -p "$HOME/.local/share/steel"
-    printf "[%s] [v5.0.0] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
+    printf "[%s] [v5.1.0] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
     local stage="$1" what="$2" file="$3" thing="$4" how="$5"
     local now="$(date '+%Y-%m-%d %H:%M:%S')"
     printf '\n============================================================\n[STEEL %s] %s\n  WHAT : %s\n  FILE : %s\n  THING: %s\n  HOW  : %s\n============================================================\n' "$stage" "$now" "$what" "$file" "$thing" "$how" >&2
@@ -20,7 +20,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v5.0.0 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v5.1.0 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -120,13 +120,13 @@ logs_cmd() {
 }
 
 get_project_cmd() {
-    local name="$SUBCMD"
-    [[ -z "$name" ]] && steel_fail "CLI ERROR" "Missing project name" "$PWD" "steel get" "Usage: steel get <project_name>"
+    local name="$SUBCMD" req_ver="$ARG3"
+    [[ -z "$name" ]] && steel_fail "CLI ERROR" "Missing project name" "$PWD" "steel get" "Usage: steel get [project_name] [version]"
     name="${name%-package}"
     [[ -e "$PWD/$name" ]] && steel_fail "FILE ERROR" "Folder '$name' already exists" "$PWD/$name" "$name" "Remove it first or run in another directory."
     local tmp_st="$(mktemp /tmp/steel_get_XXXXXX.st)"
-    echo "Fetching '$name' from global registry..."
-    if ! python3 "$APP_DIR/rentry_reg.py" get "$name" > "$tmp_st" 2>/dev/null || [[ ! -s "$tmp_st" ]]; then
+    echo "Fetching '$name'${req_ver:+ (v$req_ver)} from global registry..."
+    if ! python3 "$APP_DIR/rentry_reg.py" get-proj "$name" "$req_ver" > "$tmp_st" 2>/dev/null || [[ ! -s "$tmp_st" ]]; then
         rm -f "$tmp_st"
         steel_fail "NETWORK ERROR" "Project '$name' not found in global registry" "rentry.co" "$name" "Verify the published project name."
     fi
@@ -174,7 +174,7 @@ doctor_cmd() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v5.0.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v5.1.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -380,13 +380,13 @@ manage_packages() {
             ;;
         get|fetch)
             [[ -z "$ARG3" ]] && steel_fail "CLI ERROR" "Missing package name or URL" "$PWD" "steel package get" "Usage: steel package get <name|url> [name]"
-            local pkg_url="" pkg_name=""
+            local pkg_url="" pkg_name="" req_ver=""
             if [[ "$ARG3" =~ ^https?:// ]]; then
                 pkg_url="$ARG3"
                 pkg_name="${ARG4:-$(basename "${ARG3%%\?*}" .st)}"
             else
                 pkg_name="$ARG3"
-                pkg_url="https://githubusercontent.com{pkg_name}.st"
+                req_ver="$ARG4"
             fi
             pkg_name="${pkg_name%-package}"
             [[ ! "$pkg_name" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name '$pkg_name'" "$PWD" "$pkg_name" "Specify a valid name: steel package get <url> <name>"
@@ -398,8 +398,8 @@ manage_packages() {
                     steel_fail "PACKAGE ERROR" "Failed to download package '$pkg_name'" "$pkg_url" "$pkg_name" "Verify the URL is valid."
                 fi
             else
-                echo "Searching global rentry.co registry for '$pkg_name'..."
-                if [[ ! -f "$APP_DIR/rentry_reg.py" ]] || ! python3 "$APP_DIR/rentry_reg.py" get "$pkg_name" > "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
+                echo "Searching global rentry.co registry for '$pkg_name'${req_ver:+ (v$req_ver)}..."
+                if [[ ! -f "$APP_DIR/rentry_reg.py" ]] || ! python3 "$APP_DIR/rentry_reg.py" get "$pkg_name" "$req_ver" > "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
                     rm -f "$dest"
                     steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found in global rentry.co registry" "rentry.co/steelpkg-$pkg_name" "$pkg_name" "Verify the package name or install via URL: steel package get <url> $pkg_name"
                 fi
@@ -572,7 +572,7 @@ FUNCTIONS:
   $base_name.${base_name}_hello()    Prints a greeting from $base_name
 ======================================================================
 
---- v5.0.0 DATA STRUCTURES & PATTERN MATCHING ---
+--- v5.1.0 DATA STRUCTURES & PATTERN MATCHING ---
   struct Player { x: float, y: float, hp: int }
   var p: Player = Player { x: 100.0, y: 200.0, hp: 100 }
   p.x = p.x + 5.0
@@ -608,11 +608,11 @@ HLP
     get) get_project_cmd ;;
     doctor) doctor_cmd ;;
     logs) logs_cmd ;;
-    version|--version|-v) echo "SteelScript v5.0.0" ;;
+    version|--version|-v) echo "SteelScript v5.1.0" ;;
     update) update_steel ;;
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 5.0.0" ;;
+    --version|-v) echo "steel 5.1.0" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac
