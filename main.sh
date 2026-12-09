@@ -11,7 +11,7 @@ ARG4="$4"
 
 steel_fail() {
     mkdir -p "$HOME/.local/share/steel"
-    printf "[%s] [v4.0.7] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
+    printf "[%s] [v5.0.0] [%s] WHAT: %s | FILE: %s | THING: %s | HOW: %s\n" "$(date "+%Y-%m-%d %H:%M:%S")" "$1" "$2" "$3" "$4" "$5" >> "$HOME/.local/share/steel/errors.log" 
     local stage="$1" what="$2" file="$3" thing="$4" how="$5"
     local now="$(date '+%Y-%m-%d %H:%M:%S')"
     printf '\n============================================================\n[STEEL %s] %s\n  WHAT : %s\n  FILE : %s\n  THING: %s\n  HOW  : %s\n============================================================\n' "$stage" "$now" "$what" "$file" "$thing" "$how" >&2
@@ -20,7 +20,7 @@ steel_fail() {
 
 show_help() {
     printf '======================================================================\n'
-    printf '  STEEL TOOLCHAIN v4.0.7 — A simpler, Rust-inspired language (.st)\n'
+    printf '  STEEL TOOLCHAIN v5.0.0 — A simpler, Rust-inspired language (.st)\n'
     printf '======================================================================\n\n'
     printf 'PROJECT & PACKAGE COMMANDS:\n'
     printf '  steel new <name>                       Create a new Steel project (type=Steel+Project)\n'
@@ -63,13 +63,6 @@ show_package_help() {
         help_file="$PWD/${pkg}/files/help"
     elif [[ -f "$PWD/files/help" ]]; then
         help_file="$PWD/files/help"
-    else
-        local reg_raw="https://" "https://githubusercontent.com"
-        if curl -fsSL --max-time 6 "$reg_raw/${pkg}.help" -o "$PKG_REGISTRY/${pkg}.help" 2>/dev/null && [[ -s "$PKG_REGISTRY/${pkg}.help" ]]; then
-            help_file="$PKG_REGISTRY/${pkg}.help"
-        else
-            rm -f "$PKG_REGISTRY/${pkg}.help"
-        fi
     fi
 
     if [[ -n "$help_file" ]]; then
@@ -181,7 +174,7 @@ doctor_cmd() {
 
 show_helpcode() {
     printf '======================================================================\n'
-    printf '  STEEL v4.0.7 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
+    printf '  STEEL v5.0.0 (.st) LANGUAGE & STANDARD LIBRARY REFERENCE\n'
     printf '======================================================================\n\n'
     printf '1. FUNCTIONS, VARIABLES & CONTROL FLOW:\n'
     printf '  func main() = { ... }                    Entry point of every Steel program\n'
@@ -299,7 +292,7 @@ publish_target() {
         local reg_cmd="publish"
         [[ $is_pack -eq 0 ]] && reg_cmd="publish-proj"
         local reg_out slug edit_code reg_url
-        if reg_out="$(python3 "$APP_DIR/rentry_reg.py" "$reg_cmd" "$pub_name" "$upload_file" 2>/dev/null)" && [[ -n "$reg_out" ]]; then
+        if reg_out="$(python3 "$APP_DIR/rentry_reg.py" "$reg_cmd" "$pub_name" "$upload_file")" && [[ -n "$reg_out" ]]; then
             read -r slug edit_code reg_url <<< "$reg_out"
             echo ""
             echo "Published $kind_label '$pub_name' to global rentry.co registry!"
@@ -399,21 +392,17 @@ manage_packages() {
             [[ ! "$pkg_name" =~ ^[a-zA-Z0-9_-]+$ ]] && steel_fail "PACKAGE ERROR" "Invalid package name '$pkg_name'" "$PWD" "$pkg_name" "Specify a valid name: steel package get <url> <name>"
             local dest="$PKG_REGISTRY/${pkg_name}.st"
             echo "Downloading package '$pkg_name'..."
-            if ! curl -fsSL --max-time 6 "$pkg_url" -o "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
-                rm -f "$dest"
-                if [[ ! "$ARG3" =~ ^https?:// ]] && [[ -f "$APP_DIR/rentry_reg.py" ]]; then
-                    echo "Searching global rentry.co registry for '$pkg_name'..."
-                    if ! python3 "$APP_DIR/rentry_reg.py" get "$pkg_name" > "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
-                        rm -f "$dest"
-                        steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found in official or global rentry.co registry" "$pkg_url" "$pkg_name" "Verify the package name or URL is valid."
-                    fi
-                else
-                    steel_fail "PACKAGE ERROR" "Failed to download package '$pkg_name'" "$pkg_url" "$pkg_name" "Verify the package name or URL is valid."
+            if [[ "$ARG3" =~ ^https?:// ]]; then
+                if ! curl -fsSL --max-time 6 "$pkg_url" -o "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
+                    rm -f "$dest"
+                    steel_fail "PACKAGE ERROR" "Failed to download package '$pkg_name'" "$pkg_url" "$pkg_name" "Verify the URL is valid."
                 fi
-            fi
-            if [[ ! "$ARG3" =~ ^https?:// ]]; then
-                local help_url="https://""https://githubusercontent.com{pkg_name}.help"
-                curl -fsSL --max-time 6 "$help_url" -o "$PKG_REGISTRY/${pkg_name}.help" 2>/dev/null || rm -f "$PKG_REGISTRY/${pkg_name}.help"
+            else
+                echo "Searching global rentry.co registry for '$pkg_name'..."
+                if [[ ! -f "$APP_DIR/rentry_reg.py" ]] || ! python3 "$APP_DIR/rentry_reg.py" get "$pkg_name" > "$dest" 2>/dev/null || [[ ! -s "$dest" ]]; then
+                    rm -f "$dest"
+                    steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found in global rentry.co registry" "rentry.co/steelpkg-$pkg_name" "$pkg_name" "Verify the package name or install via URL: steel package get <url> $pkg_name"
+                fi
             fi
             echo "Saved '$pkg_name' to global registry ($dest)!"
             if [[ -f "$PWD/.conf" ]]; then
@@ -485,7 +474,6 @@ build_project() {
     [[ ! -f "$src_file" ]] && { rm -f "$tmp_st" "$tmp_c"; steel_fail "FILE ERROR" "Missing main.st" "$src_file" "files/main.st" "Create 'files/main.st'."; }
     : > "$tmp_st"
     mkdir -p "$PKG_REGISTRY"
-    local reg_raw="https://https://githubusercontent.combubzillabutts-tech/steelscript/main/packages"
     while IFS= read -r pkg; do
         [[ -z "$pkg" ]] && continue
         local pkg_url="" pkg_name="$pkg"
@@ -495,14 +483,20 @@ build_project() {
             pkg_name="${pkg_name%-package}"
         else
             pkg_name="${pkg%-package}"
-            pkg_url="$reg_raw/${pkg_name}.st"
         fi
         local pkg_file="$PKG_REGISTRY/${pkg_name}.st"
         if [[ ! -f "$pkg_file" ]]; then
             echo "Package '$pkg_name' not installed locally — auto-downloading..."
-            if ! curl -fsSL --max-time 6 "$pkg_url" -o "$pkg_file" 2>/dev/null || [[ ! -s "$pkg_file" ]]; then
-                rm -f "$pkg_file" "$tmp_st" "$tmp_c"
-                steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found locally or online" "$project_dir/.conf" "$pkg" "Check the package name or install it with 'steel package get <url> $pkg_name'."
+            if [[ -n "$pkg_url" ]]; then
+                if ! curl -fsSL --max-time 6 "$pkg_url" -o "$pkg_file" 2>/dev/null || [[ ! -s "$pkg_file" ]]; then
+                    rm -f "$pkg_file" "$tmp_st" "$tmp_c"
+                    steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found at URL" "$project_dir/.conf" "$pkg" "Check the URL or install it with 'steel package get <url> $pkg_name'."
+                fi
+            else
+                if [[ ! -f "$APP_DIR/rentry_reg.py" ]] || ! python3 "$APP_DIR/rentry_reg.py" get "$pkg_name" > "$pkg_file" 2>/dev/null || [[ ! -s "$pkg_file" ]]; then
+                    rm -f "$pkg_file" "$tmp_st" "$tmp_c"
+                    steel_fail "PACKAGE ERROR" "Package '$pkg_name' not found locally or on rentry.co" "$project_dir/.conf" "$pkg" "Check the package name or install it with 'steel package get <url> $pkg_name'."
+                fi
             fi
             echo "Downloaded '$pkg_name'!"
         fi
@@ -578,7 +572,7 @@ FUNCTIONS:
   $base_name.${base_name}_hello()    Prints a greeting from $base_name
 ======================================================================
 
---- v4.0.7 DATA STRUCTURES & PATTERN MATCHING ---
+--- v5.0.0 DATA STRUCTURES & PATTERN MATCHING ---
   struct Player { x: float, y: float, hp: int }
   var p: Player = Player { x: 100.0, y: 200.0, hp: 100 }
   p.x = p.x + 5.0
@@ -614,11 +608,11 @@ HLP
     get) get_project_cmd ;;
     doctor) doctor_cmd ;;
     logs) logs_cmd ;;
-    version|--version|-v) echo "SteelScript v4.0.7" ;;
+    version|--version|-v) echo "SteelScript v5.0.0" ;;
     update) update_steel ;;
     easter) easter_cmd ;;
     helpcode) show_helpcode ;;
     help|--help|-h|"") [[ -n "$SUBCMD" ]] && show_package_help "$SUBCMD" || show_help ;;
-    --version|-v) echo "steel 4.0.7" ;;
+    --version|-v) echo "steel 5.0.0" ;;
     *) steel_fail "CLI ERROR" "Unknown command '$CMD'" "$PWD" "steel $CMD" "Run 'steel help' to see valid commands." ;;
 esac

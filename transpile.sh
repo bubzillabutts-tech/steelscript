@@ -178,7 +178,7 @@ for idx, raw in enumerate(lines, 1):
     if m_match:
         mexpr = rewrite_builtins(m_match.group(1))
         mtype = infer_type(mexpr)
-        mvar = f"_steel_match_{idx}"
+        mvar = f"__steel_match_{idx}"
         ct = mtype if mtype in ("long", "double", "text", "bool") else "long"
         c_lines.append(f"    {{ {ct} {mvar} = {mexpr};")
         match_stack.append([mvar, ct, True]); continue
@@ -220,8 +220,8 @@ for idx, raw in enumerate(lines, 1):
                     pname, ptype = [x.strip() for x in p.split(":", 1)]
                     ct = map_type(ptype); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
             c_lines.append(f"{c_ret} {fname}({', '.join(c_params)}) {{")
-            if fname == "main": c_lines.append(f'    _steel_init("{display_file}");')
-            c_lines.append(f'    _steel_current_func = "{fname}";'); continue
+            if fname == "main": c_lines.append(f'    __steel_init("{display_file}");')
+            c_lines.append(f'    __steel_current_func = "{fname}";'); continue
         if m_ar:
             fname, params, ret, expr = m_ar.groups()
             if current_pkg: fname = f"_pkg_{current_pkg}_{fname}"
@@ -231,7 +231,7 @@ for idx, raw in enumerate(lines, 1):
                 for p in params.split(","):
                     pname, ptype = [x.strip() for x in p.split(":", 1)]
                     ct = map_type(ptype); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
-            c_lines.append(f"{c_ret} {fname}({', '.join(c_params)}) {{ _steel_current_func = \"{fname}\"; return {rewrite_builtins(expr)}; }}"); continue
+            c_lines.append(f"{c_ret} {fname}({', '.join(c_params)}) {{ __steel_current_func = \"{fname}\"; return {rewrite_builtins(expr)}; }}"); continue
 
     if re.match(r'^(var|const)\b', line):
         m_var = re.match(r'^(var|const)\s+([a-zA-Z_]\w*)(?:\s*:\s*([a-zA-Z_\[\]]+))?\s*=\s*(.+?);?$', line)
