@@ -84,3 +84,15 @@ steel get steel_term           # Clones & builds a published project in 1 comman
 * `steel version` — Show the installed SteelScript version
 * `steel help [package]` — Show CLI reference, or show docs for a specific package
 * `steel helpcode` — View the full `.st` language & 520+ function standard library reference
+## Versioning & Releases
+
+SteelScript uses `vMAJOR.MINOR.PATCH`:
+* **Major (`v5.x.x` -> `v6.0.0`):** Huge new features and language milestones.
+* **Minor (`v5.1.x` -> `v5.2.0`):** Major bug fixes and stability improvements.
+* **Patch (`v5.2.0` -> `v5.2.1`):** Quality-of-life tweaks and small fixes.
+
+## Community & Transparency
+
+* **Got ideas, games, or questions?** Jump into the [GitHub Discussions](https://github.com) tab!
+* **How it's built:** I designed the syntax, architecture, CLI workflow, and package system, using AI as a coding assistant to help write and iterate on the implementation.
+
