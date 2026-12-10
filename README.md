@@ -93,6 +93,6 @@ SteelScript uses `vMAJOR.MINOR.PATCH`:
 
 ## Community & Transparency
 
-* **Got ideas, games, or questions?** Jump into the [GitHub Discussions](https://github.com) tab!
+* **Got ideas, games, or questions?** Jump into the [GitHub Discussions](https://github.com/bubzillabutts-tech/steelscript/discussions/1) tab!
 * **How it's built:** I designed the syntax, architecture, CLI workflow, and package system, using AI as a coding assistant to help write and iterate on the implementation.
 
