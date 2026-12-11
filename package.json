@@ -1,0 +1,19 @@
+{
+  "name": "steelscript",
+  "version": "5.2.0",
+  "description": "SteelScript transpiler and native C/raylib toolchain",
+  "private": true,
+  "os": [
+    "linux"
+  ],
+  "scripts": {
+    "doctor": "./main.sh doctor",
+    "transpile": "./transpile.sh"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
