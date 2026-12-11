@@ -98,3 +98,20 @@ SteelScript uses `vMAJOR.MINOR.PATCH`:
 * **Got ideas, games, or questions?** Jump into the [GitHub Discussions](https://github.com/bubzillabutts-tech/steelscript/discussions/1) tab!
 * **How it's built:** I designed the syntax, architecture, CLI workflow, and package system, using AI as a coding assistant to help write and iterate on the implementation.
 
+
+## Prerequisites
+
+SteelScript requires the following system tools and libraries:
+
+| Dependency | Purpose |
+| :--- | :--- |
+| `gcc` | Compiles transpiled C code into native binaries |
+| `python3` | Runs transpiler and build tooling |
+| `raylib` | Graphics and windowing headers/libraries |
+| `curl` & `git` | Fetches templates, updates, and repositories |
+| `makepkg` | Builds Arch Linux packages *(Arch only)* |
+
+### Quick Install
+* **Arch Linux:** `sudo pacman -S gcc python raylib curl git base-devel`
+* **Ubuntu / Debian:** `sudo apt install gcc python3 libraylib-dev curl git`
+* **Fedora:** `sudo dnf install gcc python3 raylib-devel curl git`
