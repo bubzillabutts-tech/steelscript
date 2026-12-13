@@ -208,7 +208,8 @@ for idx, raw in enumerate(lines, 1):
 
     if line.startswith("func "):
         m_fn = re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_\[\]]+))?\s*=\s*\{$', line)
-        m_ar = None if line.endswith("{") else re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_\[\]]+))?\s*=>\s*(.+)$', line)
+        m_inline = None if line.endswith("{") else re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_\[\]]+))?\s*=\s*\{([^{}]*)\}\s*$', line)
+        m_ar = None if (line.endswith("{") or m_inline) else re.match(r'^func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([a-zA-Z_\[\]]+))?\s*=>\s*(.+)$', line)
         if m_fn:
             fname, params, ret = m_fn.groups()
             if current_pkg: fname = f"_pkg_{current_pkg}_{fname}"
@@ -222,6 +223,47 @@ for idx, raw in enumerate(lines, 1):
             c_lines.append(f"{c_ret} {fname}({', '.join(c_params)}) {{")
             if fname == "main": c_lines.append(f'    __steel_init("{display_file}");')
             c_lines.append(f'    __steel_current_func = "{fname}";'); continue
+        if m_inline:
+            fname, params, ret, body = m_inline.groups()
+            if current_pkg: fname = f"_pkg_{current_pkg}_{fname}"
+            if fname == "main": has_main = True
+            c_ret = "int" if fname == "main" and not ret else map_type(ret or "void")
+            c_params = []
+            if params.strip():
+                for p in params.split(","):
+                    pname, ptype = [x.strip() for x in p.split(":", 1)]
+                    ct = map_type(ptype); var_types[pname] = ct; c_params.append(f"{ct} {pname}")
+            c_lines.append(f"{c_ret} {fname}({', '.join(c_params)}) {{")
+            if fname == "main": c_lines.append(f'    __steel_init("{display_file}");')
+            c_lines.append(f'    __steel_current_func = "{fname}";')
+            body_s = body.strip()
+            if body_s:
+                parts = [p.strip() for p in re.split(r';(?=(?:[^"]*"[^"]*")*[^"]*$)', body_s) if p.strip()]
+                for part in parts:
+                    m_say_b = re.match(r'^(say|println)\((.+)\)$', part)
+                    m_pr_b = re.match(r'^print\((.+)\)$', part)
+                    m_var_b = re.match(r'^(var|const)\s+([a-zA-Z_]\w*)(?:\s*:\s*([a-zA-Z_\[\]]+))?\s*=\s*(.+)$', part)
+                    m_ret_b = re.match(r'^return(?:\s+(.+))?$', part)
+                    if m_say_b:
+                        c_lines.append(render_print(m_say_b.group(2).strip(), True)); continue
+                    if m_pr_b:
+                        c_lines.append(render_print(m_pr_b.group(1).strip(), False)); continue
+                    if m_var_b:
+                        kind, vname, vtype, val = m_var_b.groups()
+                        ct = map_type(vtype) if vtype else infer_type(val)
+                        var_types[vname] = ct
+                        c_lines.append(f"    {'const ' if kind == 'const' else ''}{ct} {vname} = {rewrite_builtins(val)};"); continue
+                    if m_ret_b:
+                        rv = m_ret_b.group(1)
+                        if rv is None:
+                            c_lines.append("    return;")
+                        else:
+                            c_lines.append(f"    return {rewrite_builtins(rv.strip())};")
+                        continue
+                    stmt_b = rewrite_builtins(part)
+                    if not stmt_b.endswith(";"): stmt_b += ";"
+                    c_lines.append(f"    {stmt_b}")
+            c_lines.append("}"); continue
         if m_ar:
             fname, params, ret, expr = m_ar.groups()
             if current_pkg: fname = f"_pkg_{current_pkg}_{fname}"
@@ -296,7 +338,18 @@ for idx, raw in enumerate(lines, 1):
     c_lines.append(f"    {stmt}")
 
 if not has_main:
-    report_error("Missing entry point 'func main() = { ... }'", len(lines), display_file, "Add a 'func main() = { ... }' block.")
+    top_level = []
+    for raw in lines:
+        st = raw.strip()
+        if not st or st.startswith("//") or st.startswith("// PACKAGE_BEGIN:") or st.startswith("// PACKAGE_END"):
+            continue
+        top_level.append(raw.rstrip())
+    if top_level and not any(re.match(r'^(func|struct)\s+', l.strip()) for l in top_level):
+        body = c_lines[1:]
+        c_lines = [c_lines[0], "int main() {", f'    __steel_init("{display_file}");', '    __steel_current_func = "main";'] + body + ["    return 0;", "}"]
+        has_main = True
+    else:
+        report_error("Missing entry point 'func main() = { ... }'", len(lines), display_file, "Add a 'func main() = { ... }' block.")
 
 with open(out_path, "w", encoding="utf-8") as f:
     f.write("\n".join(c_lines) + "\n")
