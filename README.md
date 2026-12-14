@@ -1,12 +1,12 @@
 > **Note:** Development is currently paused, so this project may not receive updates for a while.
 
-# SteelScript (`.st`) — v5.2.0
+# SteelScript (`.st`) — v5.3.0
 
 **A simpler, Rust-inspired compiled programming language for Arch Linux** featuring **custom `struct` types**, **dynamic lists (`[int]`, `[float]`, `[text]`, `[bool]`)**, **`match` pattern matching**, **520+ built-in commands** (2D/3D `raylib` graphics, audio, input, and 2D rigid-body physics), **persistent error logging**, and a **zero-account decentralized package & project registry**.
 
 ---
 
-## What's New in v5.2.0
+## What's New in v5.3.0
 * **Custom `struct` Data Types:** Define structured types (`struct Player { x: float, y: float, hp: int }`) with clean field access (`p.x = p.x + 5.0`).
 * **Dynamic Lists & `for ... in` Loops:** First-class `[int]`, `[float]`, `[text]`, and `[bool]` lists with `list_push()`, `list_len()`, `list_get()`, `list_set()`, `list_pop()`, `list_clear()`, and `for item in list`.
 * **`match` Pattern Matching:** Clean Rust-style `match` blocks with wildcard `_ =>` arms.
@@ -90,8 +90,8 @@ steel get steel_term           # Clones & builds a published project in 1 comman
 
 SteelScript uses `vMAJOR.MINOR.PATCH`:
 * **Major (`v5.x.x` -> `v6.0.0`):** Huge new features and language milestones.
-* **Minor (`v5.1.x` -> `v5.2.0`):** Major bug fixes and stability improvements.
-* **Patch (`v5.2.0` -> `v5.2.1`):** Quality-of-life tweaks and small fixes.
+* **Minor (`v5.1.x` -> `v5.3.0`):** Major bug fixes and stability improvements.
+* **Patch (`v5.3.0` -> `v5.2.1`):** Quality-of-life tweaks and small fixes.
 
 ## Community & Transparency
 
